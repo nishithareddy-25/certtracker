@@ -1,0 +1,2240 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laptop &amp; Endpoint MDM | Unified Monitoring System</title>
+    <link rel="icon" href="data:,">
+    <script src="js/auth-fetch.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* ==========================================================================
+           BRAND PURPLE-DOMINANT OUTER VIEWPORT BEAM (UNIFIED DESIGN SYSTEM)
+           ========================================================================== */
+        @property --beam-angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        @keyframes rotateViewportBeam {
+            0% {
+                --beam-angle: 0deg;
+            }
+
+            100% {
+                --beam-angle: 360deg;
+            }
+        }
+
+        @keyframes pulseDot {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.4;
+                transform: scale(1.25);
+            }
+        }
+
+        @keyframes modalPop {
+            from {
+                opacity: 0;
+                transform: scale(0.97) translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        :root {
+            --bg: #f6f7fb;
+            --surface: #ffffff;
+            --surface2: #fafaff;
+            --ink: #24233a;
+            --muted: #77778e;
+            --line: #eceaf4;
+            --purple: #7054d9;
+            --purple2: #8b74eb;
+            --purple-soft: #f0edff;
+
+            --green: #149e84;
+            --green-soft: #eaf8f5;
+            --amber: #d98a18;
+            --amber-soft: #fff5e5;
+            --red: #dc5362;
+            --red-soft: #fff0f1;
+            --blue: #3979df;
+            --blue-soft: #edf4ff;
+
+            --shadow: 0 8px 28px rgba(42, 35, 90, 0.055);
+            --radius: 16px;
+
+            --beam-color-1: #7054d9;
+            --beam-color-2: #a855f7;
+            --beam-speed: 14s;
+        }
+
+        body.noc-warning {
+            --beam-color-1: #5b21b6;
+            --beam-color-2: #9333ea;
+            --beam-speed: 11s;
+        }
+
+        body.noc-critical {
+            --beam-color-1: #7054d9;
+            --beam-color-2: #e11d48;
+            --beam-speed: 7s;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            padding: 3px;
+            pointer-events: none;
+            z-index: 99999;
+            background: conic-gradient(from var(--beam-angle),
+                    transparent 0deg,
+                    transparent 275deg,
+                    var(--beam-color-1) 325deg,
+                    var(--beam-color-2) 355deg,
+                    transparent 360deg);
+            -webkit-mask:
+                linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: rotateViewportBeam var(--beam-speed) linear infinite;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            padding: 6px;
+            pointer-events: none;
+            z-index: 99998;
+            filter: blur(8px);
+            opacity: 0.42;
+            background: conic-gradient(from var(--beam-angle),
+                    transparent 0deg,
+                    transparent 285deg,
+                    var(--beam-color-1) 330deg,
+                    var(--beam-color-2) 355deg,
+                    transparent 360deg);
+            -webkit-mask:
+                linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: rotateViewportBeam var(--beam-speed) linear infinite;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--ink);
+            min-height: 100vh;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* ==========================================================================
+           SIDEBAR (UNIFIED DESIGN SYSTEM)
+           ========================================================================== */
+        .sidebar {
+            width: 246px;
+            min-width: 246px;
+            background: #ffffff;
+            border-right: 1px solid var(--line);
+            padding: 22px 14px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            z-index: 10;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 4px 10px 22px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .brand-mark {
+            width: 42px;
+            height: 42px;
+            border-radius: 13px;
+            background: linear-gradient(135deg, var(--purple), #9b82f4);
+            display: grid;
+            place-items: center;
+            color: #ffffff;
+            font-size: 21px;
+            font-weight: 800;
+            box-shadow: 0 6px 16px rgba(112, 84, 217, 0.25);
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-brand strong {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--ink);
+        }
+
+        .sidebar-brand span {
+            font-size: 11px;
+            color: var(--muted);
+            font-weight: 400;
+            margin-top: 2px;
+        }
+
+        .menu-heading {
+            font-size: 10px;
+            font-weight: 800;
+            color: #aaa7bb;
+            padding: 20px 12px 8px;
+            letter-spacing: 1.3px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10.5px 12px;
+            margin-bottom: 4px;
+            border-radius: 11px;
+            color: #69687e;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.15s;
+            white-space: nowrap;
+        }
+
+        .nav-link:hover {
+            background: var(--purple-soft);
+            color: var(--purple);
+        }
+
+        .nav-link.active {
+            background: var(--purple-soft);
+            color: var(--purple);
+            font-weight: 700;
+        }
+
+        .nav-icon {
+            width: 22px;
+            min-width: 22px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 10px 0;
+            border-top: 1px solid var(--line);
+        }
+
+        .arrow-btn {
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--line);
+            background: #ffffff;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 18px;
+            color: #69687e;
+            transition: 0.2s;
+        }
+
+        .arrow-btn:hover {
+            background: var(--purple-soft);
+            color: var(--purple);
+            border-color: #ded8fa;
+        }
+
+        /* ==========================================================================
+           MAIN CONTENT & STICKY TOPBAR
+           ========================================================================== */
+        .page-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            min-height: 74px;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--line);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+
+        .brand {
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            color: var(--ink);
+        }
+
+        .brand span {
+            display: block;
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 400;
+            text-transform: none;
+            letter-spacing: 0;
+            margin-top: 3px;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            flex-wrap: wrap;
+        }
+
+        .cmd-trigger-btn {
+            background: var(--purple-soft);
+            color: var(--purple);
+            border: 1px solid #e1dbfb;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: 0.2s;
+        }
+
+        .cmd-trigger-btn:hover {
+            background: #e5dfff;
+        }
+
+        .cmd-trigger-btn kbd {
+            background: #ffffff;
+            border: 1px solid #d8d3f2;
+            border-radius: 6px;
+            padding: 1px 6px;
+            font-size: 10.5px;
+            font-family: monospace;
+            color: #4f4e63;
+        }
+
+        .compliance-pill {
+            background: var(--blue-soft);
+            color: var(--blue);
+            border: 1px solid #d2e3fc;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+
+        .live-badge {
+            background: var(--green-soft);
+            color: var(--green);
+            border: 1px solid #cdeee6;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .live-badge::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 0 3px rgba(20, 158, 132, 0.18);
+            animation: pulseDot 1.6s infinite;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: auto;
+            padding: 24px 28px 36px;
+        }
+
+        /* ==========================================================================
+           SIGNATURE HERO BANNER (MATCHING IP.HTML)
+           ========================================================================== */
+        .hero-banner {
+            background: linear-gradient(135deg, #17143b 0%, #2f2376 52%, #6d4de6 100%);
+            border-radius: 18px;
+            padding: 26px 30px;
+            color: #ffffff;
+            margin-bottom: 20px;
+            box-shadow: 0 14px 32px rgba(42, 31, 114, 0.18);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-banner::after {
+            content: "";
+            position: absolute;
+            right: -60px;
+            top: -80px;
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(168, 85, 247, 0.25) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-banner h1 {
+            margin: 0 0 6px;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.2px;
+            color: #ffffff;
+        }
+
+        .hero-banner p {
+            margin: 0 0 18px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.82);
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .hero-btn {
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.13);
+            backdrop-filter: blur(8px);
+            color: #ffffff;
+            border-radius: 10px;
+            padding: 9px 15px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .hero-btn:hover {
+            background: rgba(255, 255, 255, 0.24);
+            transform: translateY(-1px);
+        }
+
+        .hero-btn.accent-teal {
+            background: #149e84;
+            border-color: #149e84;
+            color: #ffffff;
+        }
+
+        .hero-btn.accent-teal:hover {
+            background: #11856f;
+        }
+
+        .hero-btn.primary-white {
+            background: #ffffff;
+            color: #2f2376;
+            border-color: #ffffff;
+        }
+
+        .hero-btn.primary-white:hover {
+            background: #f2efff;
+        }
+
+        .hero-btn.danger-glass {
+            background: rgba(220, 83, 98, 0.24);
+            border-color: rgba(220, 83, 98, 0.55);
+            color: #ffe4e6;
+        }
+
+        .hero-btn.danger-glass:hover {
+            background: #dc5362;
+            color: #ffffff;
+        }
+
+        .auto-refresh-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.13);
+            backdrop-filter: blur(8px);
+            padding: 9px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            cursor: pointer;
+            transition: 0.16s;
+        }
+
+        .auto-refresh-label:hover {
+            background: rgba(255, 255, 255, 0.22);
+        }
+
+        .auto-refresh-label input {
+            accent-color: #ffffff;
+            width: 14px;
+            height: 14px;
+        }
+
+        /* ==========================================================================
+           STANDARD BUTTONS
+           ========================================================================== */
+        .btn {
+            border: none;
+            padding: 9.5px 15px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .primary-btn {
+            background: var(--purple);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(112, 84, 217, 0.22);
+        }
+
+        .primary-btn:hover {
+            background: #5c40c4;
+        }
+
+        .secondary-btn {
+            background: var(--purple-soft);
+            color: var(--purple);
+            border: 1px solid #e1dbfb;
+        }
+
+        .secondary-btn:hover {
+            background: #e4ddfc;
+        }
+
+        .outline-btn {
+            background: #ffffff;
+            color: #4f4e63;
+            border: 1px solid var(--line);
+        }
+
+        .outline-btn:hover {
+            background: var(--surface2);
+            border-color: #d6d2ea;
+        }
+
+        .csv-btn {
+            background: var(--green);
+            color: #ffffff;
+        }
+
+        .csv-btn:hover {
+            background: #11856f;
+        }
+
+        .danger-btn {
+            background: var(--red-soft);
+            color: var(--red);
+            border: 1px solid #f8d2d6;
+        }
+
+        .danger-btn:hover {
+            background: var(--red);
+            color: #ffffff;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* ==========================================================================
+           INTERACTIVE SUMMARY CARDS (LEFT-BORDERED UNIFIED STYLE)
+           ========================================================================== */
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 18px 20px;
+            box-shadow: var(--shadow);
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px rgba(42, 35, 90, 0.09);
+        }
+
+        .card.active-card {
+            box-shadow: 0 0 0 3px rgba(112, 84, 217, 0.16);
+            border-color: var(--purple);
+        }
+
+        .card.border-blue {
+            border-left: 4.5px solid var(--blue);
+        }
+
+        .card.border-green {
+            border-left: 4.5px solid var(--green);
+        }
+
+        .card.border-red {
+            border-left: 4.5px solid var(--red);
+        }
+
+        .card.border-orange {
+            border-left: 4.5px solid var(--amber);
+        }
+
+        .card p {
+            color: #5e5d75;
+            font-size: 12px;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .card h2 {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--ink);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .card-sub {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 5px;
+        }
+
+        /* ==========================================================================
+           SLEEK FLEET ANALYTICS CHARTS
+           ========================================================================== */
+        .fleet-charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.65fr;
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .fleet-charts-grid .panel {
+            margin-bottom: 0;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #f2f0f9;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .panel-header h3 {
+            font-size: 15.5px;
+            font-weight: 800;
+            color: var(--ink);
+        }
+
+        .panel-header p {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 3px;
+        }
+
+        .chart-wrap {
+            position: relative;
+            height: 195px;
+            width: 100%;
+        }
+
+        /* ==========================================================================
+           FORM
+           ========================================================================== */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--ink);
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            font-size: 13px;
+            color: var(--ink);
+            outline: none;
+            background: #ffffff;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: var(--purple);
+        }
+
+        .form-actions {
+            margin-top: 18px;
+            display: flex;
+            gap: 10px;
+        }
+
+        /* ==========================================================================
+           FILTER BAR
+           ========================================================================== */
+        .filter-bar {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #f2f0f9;
+            align-items: center;
+        }
+
+        .filter-bar input,
+        .filter-bar select {
+            padding: 9.5px 13px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            font-size: 12.5px;
+            color: #4f4e63;
+            background: var(--surface2);
+            outline: none;
+        }
+
+        .filter-bar input {
+            min-width: 270px;
+            flex: 1;
+        }
+
+        .filter-bar input:focus,
+        .filter-bar select:focus {
+            border-color: var(--purple);
+            background: #ffffff;
+        }
+
+        /* ==========================================================================
+           TABLE & PROGRESS METERS
+           ========================================================================== */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1160px;
+        }
+
+        th,
+        td {
+            padding: 12px 11px;
+            border-bottom: 1px solid #f1eff6;
+            text-align: left;
+            font-size: 12.5px;
+            vertical-align: middle;
+        }
+
+        th {
+            color: #7c7a92;
+            font-weight: 800;
+            background: #faf9fd;
+            font-size: 10.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        td {
+            color: #4f4e63;
+        }
+
+        tbody tr {
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        tbody tr:hover {
+            background: #faf9fe;
+        }
+
+        .emp-id-tag {
+            font-size: 11px;
+            color: var(--muted);
+            display: block;
+            margin-top: 2px;
+        }
+
+        .os-badge {
+            background: #f3f2f7;
+            color: #5e5d75;
+            padding: 4px 9px;
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .metric-box {
+            min-width: 84px;
+        }
+
+        .metric-top {
+            font-size: 11.5px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            background: #eceaf4;
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width 0.3s ease;
+        }
+
+        .fill-normal {
+            background: var(--green);
+        }
+
+        .fill-warning {
+            background: var(--amber);
+        }
+
+        .fill-danger {
+            background: var(--red);
+        }
+
+        .metric-normal {
+            color: var(--green);
+        }
+
+        .metric-warning {
+            color: var(--amber);
+        }
+
+        .metric-danger {
+            color: var(--red);
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4.5px 10px;
+            border-radius: 20px;
+            font-size: 10.5px;
+            font-weight: 750;
+        }
+
+        .status.ONLINE,
+        .status.UP {
+            background: var(--green-soft);
+            color: var(--green);
+        }
+
+        .status.OFFLINE,
+        .status.DOWN {
+            background: var(--red-soft);
+            color: var(--red);
+        }
+
+        .status.UNKNOWN {
+            background: var(--amber-soft);
+            color: var(--amber);
+        }
+
+        .action-btn {
+            border: none;
+            border-radius: 7px;
+            padding: 5.5px 10px;
+            margin: 2px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .view-btn {
+            background: var(--purple-soft);
+            color: var(--purple);
+        }
+
+        .view-btn:hover {
+            background: var(--purple);
+            color: #ffffff;
+        }
+
+        .edit-btn {
+            background: var(--blue-soft);
+            color: var(--blue);
+        }
+
+        .edit-btn:hover {
+            background: var(--blue);
+            color: #ffffff;
+        }
+
+        .delete-btn {
+            background: var(--red-soft);
+            color: var(--red);
+        }
+
+        .delete-btn:hover {
+            background: var(--red);
+            color: #ffffff;
+        }
+
+        .alert-banner {
+            display: none;
+            padding: 12px 16px;
+            margin-bottom: 18px;
+            border-radius: 11px;
+            font-size: 12.5px;
+            font-weight: 600;
+        }
+
+        .alert-banner.success {
+            display: block;
+            background: var(--green-soft);
+            color: var(--green);
+            border: 1px solid #cdeee6;
+        }
+
+        .alert-banner.error {
+            display: block;
+            background: var(--red-soft);
+            color: var(--red);
+            border: 1px solid #f8d2d6;
+        }
+
+        /* ==========================================================================
+           MDM DEVICE & SECURITY AUDIT MODAL
+           ========================================================================== */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(23, 20, 59, 0.45);
+            backdrop-filter: blur(4px);
+            z-index: 1200;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+
+        .modal-card {
+            background: #ffffff;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 600px;
+            padding: 24px;
+            box-shadow: 0 20px 48px rgba(23, 20, 59, 0.2);
+            animation: modalPop 0.16s ease;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #f2f0f9;
+            margin-bottom: 16px;
+        }
+
+        .modal-header h3 {
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--ink);
+        }
+
+        .close-modal {
+            background: var(--surface2);
+            border: 1px solid var(--line);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-size: 17px;
+            color: var(--muted);
+            cursor: pointer;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            font-size: 13px;
+        }
+
+        .detail-item {
+            background: var(--surface2);
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--line);
+        }
+
+        .detail-item span {
+            display: block;
+            color: var(--muted);
+            font-size: 11px;
+            margin-bottom: 3px;
+        }
+
+        .detail-item strong {
+            color: var(--ink);
+        }
+
+        .posture-strip {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid #f2f0f9;
+        }
+
+        .posture-pill {
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+
+        .posture-ok {
+            background: var(--green-soft);
+            color: var(--green);
+        }
+
+        .posture-warn {
+            background: var(--amber-soft);
+            color: var(--amber);
+        }
+
+        /* ==========================================================================
+           CTRL+K COMMAND PALETTE
+           ========================================================================== */
+        .cmd-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(16, 14, 38, 0.62);
+            backdrop-filter: blur(5px);
+            z-index: 1500;
+            display: none;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 10vh;
+        }
+
+        .cmd-modal {
+            width: 100%;
+            max-width: 620px;
+            background: #17143b;
+            border: 1px solid rgba(112, 84, 217, 0.55);
+            border-radius: 16px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            animation: modalPop 0.16s ease;
+            margin: 0 16px;
+        }
+
+        .cmd-search-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .cmd-search-header input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .cmd-search-header input::placeholder {
+            color: #8f8cb5;
+        }
+
+        .cmd-results-list {
+            max-height: 360px;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .cmd-section-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: #8f8cb5;
+            padding: 8px 12px 4px;
+        }
+
+        .cmd-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            color: #e9e7f8;
+            font-size: 13.5px;
+            transition: 0.12s;
+            gap: 10px;
+        }
+
+        .cmd-item:hover,
+        .cmd-item.cmd-active {
+            background: rgba(112, 84, 217, 0.34);
+            color: #ffffff;
+        }
+
+        .cmd-item-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .cmd-item-title {
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cmd-item-sub {
+            font-size: 11.5px;
+            color: #a5a2c9;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cmd-badge {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #c4b5fd;
+            flex-shrink: 0;
+        }
+
+        .cmd-footer {
+            display: flex;
+            justify-content: space-between;
+            padding: 9px 16px;
+            background: rgba(12, 10, 32, 0.65);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 11px;
+            color: #8f8cb5;
+        }
+
+        @media(max-width: 1050px) {
+            .cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .fleet-charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media(max-width: 750px) {
+            .sidebar {
+                width: 68px;
+                min-width: 68px;
+                padding: 17px 8px;
+            }
+
+            .sidebar-brand,
+            .menu-heading,
+            .nav-text {
+                display: none;
+            }
+
+            .sidebar-logo {
+                padding: 0 0 20px;
+                justify-content: center;
+            }
+
+            .nav-link {
+                justify-content: center;
+                padding: 12px 5px;
+            }
+
+            .container {
+                padding: 16px;
+            }
+
+            .form-grid,
+            .cards,
+            .detail-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            body::before,
+            body::after {
+                display: none !important;
+            }
+
+            .sidebar,
+            .hero-actions,
+            .filter-bar,
+            #formPanel,
+            .no-print {
+                display: none !important;
+            }
+
+            .layout {
+                display: block;
+            }
+
+            body {
+                background: #ffffff;
+            }
+
+            .container {
+                padding: 10px;
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="layout">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="brand-mark">U</div>
+                <div class="sidebar-brand">
+                    <strong>Control Center</strong>
+                    <span>Unified Monitoring System</span>
+                </div>
+            </div>
+
+            <div class="menu-heading">WORKSPACE</div>
+            <a class="nav-link" href="dashboard.html"><span class="nav-icon">▦</span><span
+                    class="nav-text">Dashboard</span></a>
+            <a class="nav-link" href="expiry-monitoring.html"><span class="nav-icon">🌐</span><span
+                    class="nav-text">Website &amp; SSL</span></a>
+            <a class="nav-link" href="ip.html"><span class="nav-icon">◎</span><span class="nav-text">Network /
+                    IP</span></a>
+            <a class="nav-link" href="server-monitoring.html"><span class="nav-icon">▣</span><span
+                    class="nav-text">Server Monitor</span></a>
+            <a class="nav-link active" href="endpoint.html"><span class="nav-icon">▤</span><span class="nav-text">Laptop
+                    &amp; Endpoint</span></a>
+
+            <div class="menu-heading">MANAGEMENT</div>
+            <a class="nav-link" href="alerts.html"><span class="nav-icon">♧</span><span
+                    class="nav-text">Alerts</span></a>
+            <a class="nav-link" href="reports.html"><span class="nav-icon">▥</span><span
+                    class="nav-text">Reports</span></a>
+            <a class="nav-link" href="add-resource.html"><span class="nav-icon">＋</span><span class="nav-text">Add &amp;
+                    Verify Resource</span></a>
+            <a class="nav-link" href="settings.html"><span class="nav-icon">⚙</span><span
+                    class="nav-text">Settings</span></a>
+
+            <div class="sidebar-bottom">
+                <button class="arrow-btn" onclick="window.location.href='server-monitoring.html'"
+                    title="Previous: Server Monitor">←</button>
+                <button class="arrow-btn" onclick="window.location.href='alerts.html'" title="Next: Alerts">→</button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="page-content">
+
+            <div class="topbar">
+                <div class="brand">
+                    LAPTOP &amp; ENDPOINT MDM CENTER
+                    <span>Workstation Inventory, OS Compliance, Security Posture &amp; Resource Telemetry</span>
+                </div>
+                <div class="topbar-right">
+                    <button type="button" class="cmd-trigger-btn" onclick="openCommandPalette()">🔍 Quick Jump
+                        <kbd>Ctrl+K</kbd></button>
+                    <span class="compliance-pill" id="mdmCompliancePill">Fleet Compliance: 100%</span>
+                    <span class="live-badge" id="lastSyncText">Endpoint Monitor Ready</span>
+                </div>
+            </div>
+
+            <div class="container">
+
+                <!-- SIGNATURE HERO BANNER -->
+                <section class="hero-banner">
+                    <h1>Laptop &amp; Endpoint Operations</h1>
+                    <p>Click any workstation row to inspect MDM security posture, filter by health card, or manage
+                        endpoints.</p>
+
+                    <div class="hero-actions">
+                        <label class="auto-refresh-label">
+                            <input type="checkbox" id="autoRefreshToggle" onchange="toggleAutoRefresh()">
+                            Auto-Refresh (15s)
+                        </label>
+                        <button class="hero-btn danger-glass" id="bulkDeleteBtn" style="display:none;"
+                            onclick="bulkDeleteSelected()">🗑️ Delete Selected (<span
+                                id="selectedCount">0</span>)</button>
+                        <button class="hero-btn accent-teal" onclick="exportEndpointsCSV()">Export CSV</button>
+                        <button class="hero-btn" onclick="window.print()">Print PDF</button>
+                        <button class="hero-btn primary-white" onclick="toggleFormPanel()">+ Add Endpoint</button>
+                    </div>
+                </section>
+
+                <div id="statusBanner" class="alert-banner"></div>
+
+                <!-- INTERACTIVE SUMMARY CARDS -->
+                <div class="cards">
+                    <div class="card border-blue active-card" id="cardAll" onclick="filterByCard('ALL')">
+                        <p>Total Endpoints</p>
+                        <h2 id="totalDevices">0</h2>
+                        <div class="card-sub">Registered workstations</div>
+                    </div>
+
+                    <div class="card border-green" id="cardOnline" onclick="filterByCard('ONLINE')">
+                        <p>Online Devices</p>
+                        <h2 id="onlineDevices" style="color:var(--green);">0</h2>
+                        <div class="card-sub">Active &amp; connected</div>
+                    </div>
+
+                    <div class="card border-red" id="cardOffline" onclick="filterByCard('OFFLINE')">
+                        <p>Offline Devices</p>
+                        <h2 id="offlineDevices" style="color:var(--red);">0</h2>
+                        <div class="card-sub">Disconnected / asleep</div>
+                    </div>
+
+                    <div class="card border-orange" id="cardHighCpu" onclick="filterByCard('HIGH_CPU')">
+                        <p>High CPU Usage</p>
+                        <h2 id="highCpuDevices" style="color:var(--amber);">0</h2>
+                        <div class="card-sub">Load &ge; 80% threshold</div>
+                    </div>
+                </div>
+
+                <!-- SLEEK FLEET OS DISTRIBUTION & TOP WORKLOAD CHARTS -->
+                <div class="fleet-charts-grid">
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>OS Fleet Distribution</h3>
+                                <p>Active workstation breakdown by OS platform</p>
+                            </div>
+                        </div>
+                        <div class="chart-wrap"><canvas id="osDistChart"></canvas></div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Workstation Resource Telemetry</h3>
+                                <p>Real-time CPU, RAM &amp; Disk load across top active laptops</p>
+                            </div>
+                        </div>
+                        <div class="chart-wrap"><canvas id="workloadChart"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- ADD / EDIT DEVICE FORM -->
+                <div class="panel" id="formPanel" style="display:none;">
+                    <div class="panel-header">
+                        <div>
+                            <h3 id="formTitle">Add Endpoint Device</h3>
+                            <p>Register an employee laptop or desktop workstation for monitoring.</p>
+                        </div>
+                    </div>
+
+                    <form id="endpointForm">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Employee ID</label>
+                                <input type="number" id="employeeId" placeholder="Example: 1042">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Employee Name</label>
+                                <input type="text" id="employeeName" placeholder="Example: Rahul Sharma">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Device Name *</label>
+                                <input type="text" id="deviceName" placeholder="Example: Dell Latitude 5430" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Hostname</label>
+                                <input type="text" id="hostname" placeholder="Example: CORP-LTP-1042">
+                            </div>
+
+                            <div class="form-group">
+                                <label>IP Address</label>
+                                <input type="text" id="ipAddress" placeholder="Example: 192.168.1.45">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Operating System</label>
+                                <select id="operatingSystem">
+                                    <option value="">Select Operating System</option>
+                                    <option value="Windows 11">Windows 11</option>
+                                    <option value="Windows 10">Windows 10</option>
+                                    <option value="macOS">macOS</option>
+                                    <option value="Ubuntu">Ubuntu</option>
+                                    <option value="Linux">Linux</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Status</label>
+                                <select id="status">
+                                    <option value="ONLINE">Online</option>
+                                    <option value="UNKNOWN">Unknown</option>
+                                    <option value="OFFLINE">Offline</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn primary-btn" id="saveBtn">Add Device</button>
+                            <button type="button" class="btn secondary-btn" onclick="resetForm(true)">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- DEVICE LIST -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h3>Endpoint Devices Inventory</h3>
+                            <p>Employee device assignments, OS versions, hardware utilization, and bulk actions.</p>
+                        </div>
+
+                        <button class="btn secondary-btn" onclick="loadDevices()">↻ Refresh List</button>
+                    </div>
+
+                    <div class="filter-bar">
+                        <input type="text" id="searchInput"
+                            placeholder="Search employee, device name, hostname, or IP..."
+                            oninput="applyEndpointFilters()">
+
+                        <select id="statusFilter" onchange="applyEndpointFilters()">
+                            <option value="ALL">All Statuses</option>
+                            <option value="ONLINE">Online</option>
+                            <option value="OFFLINE">Offline</option>
+                            <option value="UNKNOWN">Unknown</option>
+                            <option value="HIGH_CPU">High CPU (&ge; 80%)</option>
+                        </select>
+
+                        <select id="osFilter" onchange="applyEndpointFilters()">
+                            <option value="ALL">All Operating Systems</option>
+                            <option value="Windows 11">Windows 11</option>
+                            <option value="Windows 10">Windows 10</option>
+                            <option value="macOS">macOS</option>
+                            <option value="Ubuntu">Ubuntu</option>
+                            <option value="Linux">Linux</option>
+                            <option value="Other">Other</option>
+                        </select>
+
+                        <button class="btn outline-btn" onclick="resetAllFilters()">Reset</button>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th class="no-print" style="width:36px;"><input type="checkbox" id="selectAllBox"
+                                            onclick="toggleSelectAll(this)"></th>
+                                    <th>ID</th>
+                                    <th>Employee</th>
+                                    <th>Device Name</th>
+                                    <th>Hostname</th>
+                                    <th>IP Address</th>
+                                    <th>Operating System</th>
+                                    <th>CPU</th>
+                                    <th>Memory</th>
+                                    <th>Disk</th>
+                                    <th>Status</th>
+                                    <th>Last Checked</th>
+                                    <th class="no-print">Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="endpointTable">
+                                <tr>
+                                    <td colspan="13" style="text-align:center; padding:25px; color:#77778e;">Loading
+                                        devices...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MDM DEVICE & SECURITY POSTURE MODAL -->
+    <div class="modal-backdrop" id="deviceModal" onclick="closeModal()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 id="modalTitle">Endpoint Device &amp; MDM Security Posture</h3>
+                <button class="close-modal" onclick="closeModal()">×</button>
+            </div>
+            <div class="detail-grid" id="modalContent"></div>
+            <div class="posture-strip" id="modalPosture"></div>
+            <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+                <button class="btn danger-btn" id="modalDeleteBtn">🗑️ Delete Endpoint</button>
+                <button class="btn outline-btn" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GLOBAL CTRL+K COMMAND PALETTE -->
+    <div id="cmdBackdrop" class="cmd-backdrop" onclick="if(event.target.id==='cmdBackdrop') closeCommandPalette()">
+        <div class="cmd-modal" onclick="event.stopPropagation()">
+            <div class="cmd-search-header">
+                <span style="font-size:16px; color:#a78bfa;">⌘</span>
+                <input type="text" id="cmdSearchInput" placeholder="Jump to any Module, Employee Laptop, or Action..."
+                    oninput="renderCommandResults()" onkeydown="handleCommandKeys(event)">
+                <button type="button" onclick="closeCommandPalette()"
+                    style="background:rgba(255,255,255,0.08); border:none; color:#a5a2c9; padding:4px 8px; border-radius:6px; font-size:11px; cursor:pointer;">ESC</button>
+            </div>
+            <div id="cmdResultsList" class="cmd-results-list"></div>
+            <div class="cmd-footer">
+                <span>↑↓ Navigate &bull; Enter Inspect &bull; Esc Close</span>
+                <span>Endpoint MDM Search</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ROOT_BASE = window.UMS_BASE_URL;
+        const API_URL = `${ROOT_BASE}/api/endpoints`;
+
+        let devices = [];
+        let filteredDevices = [];
+        let selectedIds = new Set();
+        let editingId = null;
+        let autoRefreshTimer = null;
+        let osChart = null;
+        let workloadChart = null;
+        let cmdFilteredItems = [];
+        let cmdSelectedIndex = 0;
+
+        function toggleAutoRefresh() {
+            const isChecked = document.getElementById("autoRefreshToggle").checked;
+            if (isChecked) {
+                autoRefreshTimer = setInterval(loadDevices, 15000);
+                showBanner("Auto-refresh enabled (every 15 seconds).", "success");
+            } else if (autoRefreshTimer) {
+                clearInterval(autoRefreshTimer);
+                autoRefreshTimer = null;
+            }
+        }
+
+        function showBanner(msg, type) {
+            const banner = document.getElementById("statusBanner");
+            banner.textContent = msg;
+            banner.className = "alert-banner " + type;
+            setTimeout(() => { banner.className = "alert-banner"; banner.textContent = ""; }, 4000);
+        }
+
+        function toggleFormPanel() {
+            const panel = document.getElementById("formPanel");
+            if (panel.style.display === "none") {
+                resetForm(false);
+                panel.style.display = "block";
+                panel.scrollIntoView({ behavior: "smooth" });
+            } else {
+                panel.style.display = "none";
+            }
+        }
+
+        /* =========================================================
+           GLOBAL CTRL+K COMMAND PALETTE
+           ========================================================= */
+        function openCommandPalette() {
+            const backdrop = document.getElementById("cmdBackdrop");
+            const input = document.getElementById("cmdSearchInput");
+            backdrop.style.display = "flex";
+            input.value = "";
+            cmdSelectedIndex = 0;
+            renderCommandResults();
+            setTimeout(() => input.focus(), 20);
+        }
+
+        function closeCommandPalette() { document.getElementById("cmdBackdrop").style.display = "none"; }
+
+        function buildCommandCatalog() {
+            const modules = [
+                { group: "Unified Modules", icon: "▦", title: "Dashboard (Control Center)", sub: "Main unified infrastructure overview", badge: "PAGE", action: () => window.location.href = "dashboard.html" },
+                { group: "Unified Modules", icon: "🌐", title: "Website & SSL Expiry Monitoring", sub: "Certificates, domains & renewal alerts", badge: "MODULE", action: () => window.location.href = "expiry-monitoring.html" },
+                { group: "Unified Modules", icon: "◎", title: "Network / IP NOC Center", sub: "Ping latency, subnet topology & port probes", badge: "MODULE", action: () => window.location.href = "ip.html" },
+                { group: "Unified Modules", icon: "▣", title: "Server Infrastructure Monitor", sub: "AWS-grade CPU, RAM, Disk & IOPS telemetry", badge: "MODULE", action: () => window.location.href = "server-monitoring.html" },
+                { group: "Unified Modules", icon: "▤", title: "Laptop & Endpoint MDM Center", sub: "Workstation compliance & hardware telemetry", badge: "CURRENT", action: () => closeCommandPalette() },
+                { group: "Unified Modules", icon: "♧", title: "Incident Command Center (Alerts)", sub: "Live SRE triage & SLA escalations", badge: "ALERTS", action: () => window.location.href = "alerts.html" },
+                { group: "Unified Modules", icon: "▥", title: "Reports & Audit Logs", sub: "Compliance and incident export center", badge: "MODULE", action: () => window.location.href = "reports.html" },
+                { group: "Unified Modules", icon: "＋", title: "Add & Verify Resource", sub: "Register new servers, APIs, IPs, or certificates", badge: "ACTION", action: () => window.location.href = "add-resource.html" },
+                { group: "MDM Quick Actions", icon: "🔥", title: "Filter High CPU Workstations (≥ 80%)", sub: "Inspect overloaded employee laptops", badge: "FILTER", action: () => { filterByCard("HIGH_CPU"); closeCommandPalette(); } },
+                { group: "MDM Quick Actions", icon: "🔴", title: "Filter Offline Endpoints", sub: "View disconnected workstations", badge: "FILTER", action: () => { filterByCard("OFFLINE"); closeCommandPalette(); } },
+                { group: "MDM Quick Actions", icon: "➕", title: "Register New Employee Laptop", sub: "Open Add Endpoint form", badge: "CREATE", action: () => { closeCommandPalette(); toggleFormPanel(); } }
+            ];
+
+            const epItems = devices.slice(0, 25).map(d => {
+                const st = (d.status || "UNKNOWN").toUpperCase();
+                return {
+                    group: "Employee Workstations (Press Enter to Inspect)",
+                    icon: ["ONLINE", "UP"].includes(st) ? "💻" : "⚠️",
+                    title: `${d.deviceName || "Workstation"} — ${d.employeeName || "Unassigned"}`,
+                    sub: `${d.hostname || "No host"} (${d.ipAddress || "N/A"}) • OS: ${d.operatingSystem || "N/A"}`,
+                    badge: st,
+                    action: () => { closeCommandPalette(); viewDevice(d.id); }
+                };
+            });
+
+            return [...modules, ...epItems];
+        }
+
+        function renderCommandResults() {
+            const q = document.getElementById("cmdSearchInput").value.toLowerCase().trim();
+            const catalog = buildCommandCatalog();
+            cmdFilteredItems = q
+                ? catalog.filter(item => item.title.toLowerCase().includes(q) || item.sub.toLowerCase().includes(q) || item.badge.toLowerCase().includes(q))
+                : catalog.slice(0, 14);
+
+            if (cmdSelectedIndex >= cmdFilteredItems.length) cmdSelectedIndex = 0;
+
+            const container = document.getElementById("cmdResultsList");
+            if (cmdFilteredItems.length === 0) {
+                container.innerHTML = `<div style="padding:24px; text-align:center; color:#8f8cb5; font-size:13px;">No matching modules or workstations found.</div>`;
+                return;
+            }
+
+            let lastGroup = "";
+            container.innerHTML = cmdFilteredItems.map((item, idx) => {
+                const groupHeader = item.group !== lastGroup ? `<div class="cmd-section-label">${escapeHTML(item.group)}</div>` : "";
+                lastGroup = item.group;
+                return `
+                    ${groupHeader}
+                    <div class="cmd-item ${idx === cmdSelectedIndex ? "cmd-active" : ""}" onmouseenter="cmdSelectedIndex=${idx}" onclick="executeCommandItem(${idx})">
+                        <div class="cmd-item-left">
+                            <span style="font-size:16px;">${item.icon}</span>
+                            <div style="min-width:0;">
+                                <div class="cmd-item-title">${escapeHTML(item.title)}</div>
+                                <div class="cmd-item-sub">${escapeHTML(item.sub)}</div>
+                            </div>
+                        </div>
+                        <span class="cmd-badge">${escapeHTML(item.badge)}</span>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function executeCommandItem(idx) {
+            const item = cmdFilteredItems[idx];
+            if (item && typeof item.action === "function") item.action();
+        }
+
+        function handleCommandKeys(e) {
+            if (e.key === "ArrowDown") { e.preventDefault(); cmdSelectedIndex = (cmdSelectedIndex + 1) % Math.max(1, cmdFilteredItems.length); renderCommandResults(); }
+            else if (e.key === "ArrowUp") { e.preventDefault(); cmdSelectedIndex = (cmdSelectedIndex - 1 + Math.max(1, cmdFilteredItems.length)) % Math.max(1, cmdFilteredItems.length); renderCommandResults(); }
+            else if (e.key === "Enter") { e.preventDefault(); executeCommandItem(cmdSelectedIndex); }
+            else if (e.key === "Escape") { closeCommandPalette(); }
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                document.getElementById("cmdBackdrop").style.display === "flex" ? closeCommandPalette() : openCommandPalette();
+            } else if (e.key === "Escape") {
+                closeModal();
+                closeCommandPalette();
+            }
+        });
+
+        /* =========================================================
+           SLEEK FLEET CHARTS (REFINED RING & SLIM ROUNDED BARS)
+           ========================================================= */
+        function initCharts() {
+            osChart = new Chart(document.getElementById("osDistChart"), {
+                type: "doughnut",
+                data: {
+                    labels: ["No Data"],
+                    datasets: [{
+                        data: [1],
+                        backgroundColor: ["#eceaf4"],
+                        borderColor: "#ffffff",
+                        borderWidth: 3,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: "74%",
+                    plugins: {
+                        legend: {
+                            position: "right",
+                            labels: {
+                                boxWidth: 9,
+                                boxHeight: 9,
+                                usePointStyle: true,
+                                pointStyle: "circle",
+                                padding: 14,
+                                color: "#4f4e63",
+                                font: { size: 11.5, weight: "600" }
+                            }
+                        }
+                    }
+                }
+            });
+
+            workloadChart = new Chart(document.getElementById("workloadChart"), {
+                type: "bar",
+                data: {
+                    labels: [],
+                    datasets: [
+                        { label: "CPU %", data: [], backgroundColor: "#7054d9", borderRadius: 6, barThickness: 11, maxBarThickness: 13 },
+                        { label: "Memory %", data: [], backgroundColor: "#3979df", borderRadius: 6, barThickness: 11, maxBarThickness: 13 },
+                        { label: "Disk %", data: [], backgroundColor: "#149e84", borderRadius: 6, barThickness: 11, maxBarThickness: 13 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    categoryPercentage: 0.65,
+                    barPercentage: 0.82,
+                    plugins: {
+                        legend: {
+                            position: "top",
+                            align: "end",
+                            labels: {
+                                boxWidth: 9,
+                                boxHeight: 9,
+                                usePointStyle: true,
+                                pointStyle: "circle",
+                                padding: 14,
+                                color: "#4f4e63",
+                                font: { size: 11, weight: "600" }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { font: { size: 10.5, weight: "600" }, color: "#77778e" },
+                            grid: { display: false },
+                            border: { display: false }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { stepSize: 25, font: { size: 10.5 }, color: "#77778e" },
+                            grid: { color: "#f2f0f9" },
+                            border: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateFleetCharts() {
+            if (!osChart || !workloadChart) return;
+            const osCounts = {};
+            devices.forEach(d => {
+                const os = (d.operatingSystem && d.operatingSystem.trim()) ? d.operatingSystem.trim() : "Unspecified";
+                osCounts[os] = (osCounts[os] || 0) + 1;
+            });
+
+            const labels = Object.keys(osCounts);
+            if (labels.length > 0) {
+                osChart.data.labels = labels;
+                osChart.data.datasets[0].data = Object.values(osCounts);
+                osChart.data.datasets[0].backgroundColor = ["#7054d9", "#3979df", "#149e84", "#d98a18", "#9b82f4", "#94a3b8"];
+            } else {
+                osChart.data.labels = ["No Endpoints"];
+                osChart.data.datasets[0].data = [1];
+                osChart.data.datasets[0].backgroundColor = ["#eceaf4"];
+            }
+            osChart.update();
+
+            const topNodes = [...devices]
+                .sort((a, b) => (Number(b.cpuUsage) || 0) - (Number(a.cpuUsage) || 0))
+                .slice(0, 7);
+
+            workloadChart.data.labels = topNodes.map(d => d.hostname || d.deviceName || `#${d.id}`);
+            workloadChart.data.datasets[0].data = topNodes.map(d => Number(d.cpuUsage) || 0);
+            workloadChart.data.datasets[1].data = topNodes.map(d => Number(d.memoryUsage) || 0);
+            workloadChart.data.datasets[2].data = topNodes.map(d => Number(d.diskUsage) || 0);
+            workloadChart.update();
+        }
+
+        /* =========================================================
+           ENDPOINT ALERTS HANDLED SERVER-SIDE
+           ========================================================= */
+        async function bridgeCriticalEndpointsToAlerts(_list) {
+            // Backend alerts controllers (/api/api-alerts, /api/endpoint-alerts) expose GET only;
+            // endpoint alerts are generated server-side by EndpointMonitoringService.
+        }
+
+        /* =========================================================
+           LOAD, FILTER, BULK SELECT & CRUD
+           ========================================================= */
+        async function loadDevices() {
+            const table = document.getElementById("endpointTable");
+            if (devices.length === 0) {
+                table.innerHTML = `<tr><td colspan="13" style="text-align:center; padding:25px; color:#77778e;">Loading...</td></tr>`;
+            }
+
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error("Unable to load endpoint devices");
+
+                devices = await response.json();
+                selectedIds.clear();
+                updateBulkDeleteUI();
+
+                document.getElementById("lastSyncText").textContent = "Synced: " + new Date().toLocaleTimeString();
+                updateFleetCharts();
+                applyEndpointFilters();
+                updateSummary();
+                bridgeCriticalEndpointsToAlerts(devices);
+            } catch (error) {
+                table.innerHTML = `<tr><td colspan="13" style="text-align:center; padding:25px; color:#dc5362;">Unable to connect to backend. Check Spring Boot.</td></tr>`;
+                showBanner(error.message, "error");
+            }
+        }
+
+        function filterByCard(code) {
+            document.getElementById("statusFilter").value = code;
+            ["cardAll", "cardOnline", "cardOffline", "cardHighCpu"].forEach(id => document.getElementById(id).classList.remove("active-card"));
+            const map = { ALL: "cardAll", ONLINE: "cardOnline", OFFLINE: "cardOffline", HIGH_CPU: "cardHighCpu" };
+            if (map[code]) document.getElementById(map[code]).classList.add("active-card");
+            applyEndpointFilters();
+        }
+
+        function resetAllFilters() {
+            document.getElementById("searchInput").value = "";
+            document.getElementById("osFilter").value = "ALL";
+            filterByCard("ALL");
+        }
+
+        function applyEndpointFilters() {
+            const query = document.getElementById("searchInput").value.toLowerCase().trim();
+            const statusFilter = document.getElementById("statusFilter").value;
+            const osFilter = document.getElementById("osFilter").value;
+
+            filteredDevices = devices.filter(device => {
+                const text = `${device.employeeName || ""} ${device.employeeId || ""} ${device.deviceName || ""} ${device.hostname || ""} ${device.ipAddress || ""}`.toLowerCase();
+                const rawStatus = (device.status || "UNKNOWN").toUpperCase();
+                const normStatus = (rawStatus === "UP" || rawStatus === "ONLINE" || rawStatus === "NORMAL") ? "ONLINE"
+                    : (rawStatus === "DOWN" || rawStatus === "OFFLINE") ? "OFFLINE" : "UNKNOWN";
+                const os = device.operatingSystem || "";
+
+                const matchesSearch = text.includes(query);
+                const matchesStatus = statusFilter === "ALL"
+                    || (statusFilter === "HIGH_CPU" ? Number(device.cpuUsage) >= 80 : normStatus === statusFilter);
+                const matchesOs = osFilter === "ALL" || os.toLowerCase().includes(osFilter.toLowerCase());
+
+                return matchesSearch && matchesStatus && matchesOs;
+            });
+
+            displayDevices();
+        }
+
+        function buildUsageBar(value) {
+            if (value === null || value === undefined || isNaN(Number(value))) {
+                return '<span style="color:#94a3b8;">-</span>';
+            }
+            const num = Math.min(100, Math.max(0, Number(value)));
+            const cls = num >= 90 ? "danger" : (num >= 75 ? "warning" : "normal");
+
+            return `
+                <div class="metric-box">
+                    <div class="metric-top metric-${cls}">${num.toFixed(1)}%</div>
+                    <div class="progress-track">
+                        <div class="progress-fill fill-${cls}" style="width:${num}%"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function displayDevices() {
+            const table = document.getElementById("endpointTable");
+            const selectAll = document.getElementById("selectAllBox");
+            if (selectAll) selectAll.checked = false;
+
+            if (!filteredDevices || filteredDevices.length === 0) {
+                table.innerHTML = `<tr><td colspan="13" style="text-align:center; padding:28px; color:#77778e;">No matching endpoint devices found. Click "+ Add Endpoint" to register one.</td></tr>`;
+                return;
+            }
+
+            table.innerHTML = filteredDevices.map(device => {
+                const status = (device.status || "UNKNOWN").toUpperCase();
+                const checked = selectedIds.has(Number(device.id)) ? "checked" : "";
+
+                return `
+                    <tr onclick="viewDevice(${device.id})">
+                        <td class="no-print" onclick="event.stopPropagation()">
+                            <input type="checkbox" ${checked} onchange="toggleRowSelect(${device.id}, this.checked)">
+                        </td>
+                        <td>#${device.id ?? "-"}</td>
+                        <td>
+                            <strong>${escapeHTML(device.employeeName)}</strong>
+                            <span class="emp-id-tag">Emp ID: ${device.employeeId ?? "-"}</span>
+                        </td>
+                        <td><strong>${escapeHTML(device.deviceName)}</strong></td>
+                        <td><code>${escapeHTML(device.hostname)}</code></td>
+                        <td><code>${escapeHTML(device.ipAddress)}</code></td>
+                        <td><span class="os-badge">${escapeHTML(device.operatingSystem)}</span></td>
+                        <td>${buildUsageBar(device.cpuUsage)}</td>
+                        <td>${buildUsageBar(device.memoryUsage)}</td>
+                        <td>${buildUsageBar(device.diskUsage)}</td>
+                        <td><span class="status ${status}">${status}</span></td>
+                        <td>${formatDate(device.lastChecked)}</td>
+                        <td class="no-print" onclick="event.stopPropagation()">
+                            <button class="action-btn view-btn" onclick="viewDevice(${device.id})">View</button>
+                            <button class="action-btn edit-btn" onclick="editDevice(${device.id})">Edit</button>
+                            <button class="action-btn delete-btn" onclick="deleteDevice(${device.id})">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function toggleRowSelect(id, isChecked) {
+            if (isChecked) selectedIds.add(Number(id));
+            else selectedIds.delete(Number(id));
+            updateBulkDeleteUI();
+        }
+
+        function toggleSelectAll(masterBox) {
+            if (masterBox.checked) {
+                filteredDevices.forEach(d => selectedIds.add(Number(d.id)));
+            } else {
+                selectedIds.clear();
+            }
+            updateBulkDeleteUI();
+            displayDevices();
+        }
+
+        function updateBulkDeleteUI() {
+            const btn = document.getElementById("bulkDeleteBtn");
+            document.getElementById("selectedCount").textContent = selectedIds.size;
+            btn.style.display = selectedIds.size > 0 ? "inline-flex" : "none";
+        }
+
+        async function bulkDeleteSelected() {
+            if (selectedIds.size === 0) return;
+            if (!confirm(`Delete ${selectedIds.size} selected endpoint device(s)?`)) return;
+
+            try {
+                await Promise.all([...selectedIds].map(id => fetch(`${API_URL}/${id}`, { method: "DELETE" })));
+                showBanner(`${selectedIds.size} endpoint(s) deleted successfully.`, "success");
+                selectedIds.clear();
+                updateBulkDeleteUI();
+                await loadDevices();
+            } catch (error) {
+                showBanner("Bulk delete failed: " + error.message, "error");
+            }
+        }
+
+        function updateSummary() {
+            const total = devices.length;
+            const online = devices.filter(d => ["ONLINE", "UP", "NORMAL"].includes((d.status || "").toUpperCase())).length;
+            const offline = devices.filter(d => ["OFFLINE", "DOWN"].includes((d.status || "").toUpperCase())).length;
+            const highCpu = devices.filter(d => Number(d.cpuUsage) >= 80).length;
+
+            document.getElementById("totalDevices").textContent = total;
+            document.getElementById("onlineDevices").textContent = online;
+            document.getElementById("offlineDevices").textContent = offline;
+            document.getElementById("highCpuDevices").textContent = highCpu;
+
+            /* Sync Outer Viewport Telemetry Beam with live fleet status */
+            document.body.classList.remove("noc-critical", "noc-warning");
+            if (offline > 0) {
+                document.body.classList.add("noc-critical");
+            } else if (highCpu > 0) {
+                document.body.classList.add("noc-warning");
+            }
+
+            const compPct = total > 0 ? Math.round(((total - offline - highCpu * 0.5) / total) * 100) : 100;
+            const clamped = Math.max(0, Math.min(100, compPct));
+            const pill = document.getElementById("mdmCompliancePill");
+            pill.textContent = `Fleet Compliance: ${clamped}%`;
+            if (clamped < 85) {
+                pill.style.background = "#fff0f1";
+                pill.style.color = "#dc5362";
+                pill.style.borderColor = "#f8d2d6";
+            } else {
+                pill.style.background = "#edf4ff";
+                pill.style.color = "#3979df";
+                pill.style.borderColor = "#d2e3fc";
+            }
+        }
+
+        document.getElementById("endpointForm").addEventListener("submit", async function (event) {
+            event.preventDefault();
+            const employeeIdValue = document.getElementById("employeeId").value;
+
+            const device = {
+                employeeId: employeeIdValue ? Number(employeeIdValue) : null,
+                employeeName: document.getElementById("employeeName").value.trim(),
+                deviceName: document.getElementById("deviceName").value.trim(),
+                hostname: document.getElementById("hostname").value.trim(),
+                ipAddress: document.getElementById("ipAddress").value.trim(),
+                operatingSystem: document.getElementById("operatingSystem").value,
+                status: document.getElementById("status").value
+            };
+
+            const saveBtn = document.getElementById("saveBtn");
+            saveBtn.disabled = true;
+            saveBtn.textContent = editingId ? "Updating..." : "Saving...";
+
+            try {
+                const url = editingId ? `${API_URL}/${editingId}` : API_URL;
+                const method = editingId ? "PUT" : "POST";
+
+                const response = await fetch(url, {
+                    method,
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(device)
+                });
+                if (!response.ok) throw new Error("Unable to save endpoint device");
+
+                showBanner(editingId ? "Endpoint device updated successfully!" : "Endpoint device added successfully!", "success");
+                resetForm(true);
+                await loadDevices();
+            } catch (error) {
+                showBanner(error.message, "error");
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = editingId ? "Update Device" : "Add Device";
+            }
+        });
+
+        async function editDevice(id) {
+            try {
+                const response = await fetch(`${API_URL}/${id}`);
+                if (!response.ok) throw new Error("Unable to get device details");
+                const device = await response.json();
+                editingId = id;
+
+                document.getElementById("employeeId").value = device.employeeId ?? "";
+                document.getElementById("employeeName").value = device.employeeName || "";
+                document.getElementById("deviceName").value = device.deviceName || "";
+                document.getElementById("hostname").value = device.hostname || "";
+                document.getElementById("ipAddress").value = device.ipAddress || "";
+                document.getElementById("operatingSystem").value = device.operatingSystem || "";
+                document.getElementById("status").value = device.status || "UNKNOWN";
+
+                document.getElementById("formTitle").textContent = "Update Endpoint Device (ID: #" + id + ")";
+                document.getElementById("saveBtn").textContent = "Update Device";
+
+                const panel = document.getElementById("formPanel");
+                panel.style.display = "block";
+                panel.scrollIntoView({ behavior: "smooth" });
+            } catch (error) {
+                showBanner(error.message, "error");
+            }
+        }
+
+        async function viewDevice(id) {
+            try {
+                const response = await fetch(`${API_URL}/${id}`);
+                const d = response.ok ? await response.json() : devices.find(item => Number(item.id) === Number(id));
+                if (!d) throw new Error("Unable to get device details");
+
+                document.getElementById("modalTitle").textContent = `${d.deviceName || "Workstation"} (#${d.id})`;
+                document.getElementById("modalContent").innerHTML = `
+                    <div class="detail-item"><span>Employee Name</span><strong>${escapeHTML(d.employeeName)}</strong></div>
+                    <div class="detail-item"><span>Employee ID</span><strong>${d.employeeId ?? "-"}</strong></div>
+                    <div class="detail-item"><span>Device Model / Name</span><strong>${escapeHTML(d.deviceName)}</strong></div>
+                    <div class="detail-item"><span>Hostname</span><strong>${escapeHTML(d.hostname)}</strong></div>
+                    <div class="detail-item"><span>IP Address</span><strong>${escapeHTML(d.ipAddress)}</strong></div>
+                    <div class="detail-item"><span>Operating System</span><strong>${escapeHTML(d.operatingSystem)}</strong></div>
+                    <div class="detail-item"><span>CPU Usage</span><strong>${formatUsageText(d.cpuUsage)}</strong></div>
+                    <div class="detail-item"><span>Memory Usage</span><strong>${formatUsageText(d.memoryUsage)}</strong></div>
+                    <div class="detail-item"><span>Disk Usage</span><strong>${formatUsageText(d.diskUsage)}</strong></div>
+                    <div class="detail-item"><span>Connection Status</span><strong>${escapeHTML(d.status || "UNKNOWN")}</strong></div>
+                    <div class="detail-item" style="grid-column: 1 / -1;"><span>Last Telemetry Sync</span><strong>${formatDate(d.lastChecked)}</strong></div>
+                `;
+
+                const isOnline = ["ONLINE", "UP"].includes((d.status || "").toUpperCase());
+                const diskSafe = (Number(d.diskUsage) || 0) < 90;
+                document.getElementById("modalPosture").innerHTML = `
+                    <span class="posture-pill posture-ok">🔒 Disk Encryption: Enabled</span>
+                    <span class="posture-pill ${isOnline ? "posture-ok" : "posture-warn"}">🛡️ MDM Agent: ${isOnline ? "Active" : "Disconnected"}</span>
+                    <span class="posture-pill ${diskSafe ? "posture-ok" : "posture-warn"}">💾 Storage Health: ${diskSafe ? "Optimal" : "Low Space"}</span>
+                `;
+
+                document.getElementById("modalDeleteBtn").onclick = async () => {
+                    closeModal();
+                    await deleteDevice(d.id);
+                };
+
+                document.getElementById("deviceModal").style.display = "flex";
+            } catch (error) {
+                showBanner(error.message, "error");
+            }
+        }
+
+        function closeModal() { document.getElementById("deviceModal").style.display = "none"; }
+
+        async function deleteDevice(id) {
+            if (!confirm("Are you sure you want to delete endpoint device #" + id + "?")) return;
+            try {
+                const response = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+                if (!response.ok) throw new Error("Unable to delete endpoint device");
+                showBanner("Endpoint device deleted successfully.", "success");
+                await loadDevices();
+            } catch (error) {
+                showBanner(error.message, "error");
+            }
+        }
+
+        function exportEndpointsCSV() {
+            if (filteredDevices.length === 0) { showBanner("No endpoint records available to export.", "error"); return; }
+            const headers = ["ID", "Employee ID", "Employee Name", "Device Name", "Hostname", "IP Address", "OS", "CPU (%)", "Memory (%)", "Disk (%)", "Status", "Last Checked"];
+            const rows = filteredDevices.map(d => [
+                d.id ?? "-", d.employeeId ?? "-", d.employeeName ?? "-", d.deviceName ?? "-",
+                d.hostname ?? "-", d.ipAddress ?? "-", d.operatingSystem ?? "-",
+                d.cpuUsage != null ? Number(d.cpuUsage).toFixed(1) : "-",
+                d.memoryUsage != null ? Number(d.memoryUsage).toFixed(1) : "-",
+                d.diskUsage != null ? Number(d.diskUsage).toFixed(1) : "-",
+                (d.status || "UNKNOWN").toUpperCase(), formatDate(d.lastChecked)
+            ]);
+            const csv = [headers, ...rows].map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+            const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "Endpoint_Inventory_Report_" + new Date().toISOString().slice(0, 10) + ".csv";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function resetForm(hidePanel) {
+            document.getElementById("endpointForm").reset();
+            editingId = null;
+            document.getElementById("formTitle").textContent = "Add Endpoint Device";
+            document.getElementById("saveBtn").textContent = "Add Device";
+            if (hidePanel) document.getElementById("formPanel").style.display = "none";
+        }
+
+        function formatUsageText(value) {
+            if (value === null || value === undefined) return "-";
+            return Number(value).toFixed(1) + "%";
+        }
+
+        function formatDate(value) {
+            if (!value) return "-";
+            const date = new Date(value);
+            return isNaN(date.getTime()) ? value : date.toLocaleString();
+        }
+
+        function escapeHTML(value) {
+            if (value === null || value === undefined || value === "") return "-";
+            return String(value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            initCharts();
+            loadDevices();
+        });
+    </script>
+
+</body>
+
+</html>

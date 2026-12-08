@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Executive Reports &amp; Compliance | Unified Monitoring System</title>
+    <link rel="icon" href="data:,">
+    <script src="js/auth-fetch.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* ==========================================================================
+           BRAND PURPLE-DOMINANT OUTER VIEWPORT BEAM (SLOW & SMOOTH)
+           ========================================================================== */
+        @property --beam-angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        @keyframes rotateViewportBeam {
+            0% {
+                --beam-angle: 0deg;
+            }
+
+            100% {
+                --beam-angle: 360deg;
+            }
+        }
+
+        @keyframes modalPop {
+            from {
+                opacity: 0;
+                transform: scale(0.97) translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        :root {
+            --bg: #f6f7fb;
+            --surface: #ffffff;
+            --surface2: #fafaff;
+            --ink: #24233a;
+            --muted: #64748b;
+            --line: #eceaf4;
+            --purple: #7054d9;
+            --purple-dark: #583dc2;
+            --purple-soft: #f0edff;
+            --green: #16a879;
+            --green-soft: #e8f8f1;
+            --amber: #d98a18;
+            --amber-soft: #fff5e5;
+            --red: #dc5362;
+            --red-soft: #fff0f1;
+            --blue: #3979df;
+            --blue-soft: #edf4ff;
+            --shadow: 0 8px 28px rgba(42, 35, 90, .055);
+            --radius: 16px;
+
+            --beam-color-1: #7054d9;
+            --beam-color-2: #a855f7;
+            --beam-speed: 14s;
+        }
+
+        body.noc-warning {
+            --beam-color-1: #5b21b6;
+            --beam-color-2: #9333ea;
+            --beam-speed: 11s;
+        }
+
+        body.noc-critical {
+            --beam-color-1: #7054d9;
+            --beam-color-2: #e11d48;
+            --beam-speed: 7s;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            padding: 3px;
+            pointer-events: none;
+            z-index: 99999;
+            background: conic-gradient(from var(--beam-angle),
+                    transparent 0deg,
+                    transparent 275deg,
+                    var(--beam-color-1) 325deg,
+                    var(--beam-color-2) 355deg,
+                    transparent 360deg);
+            -webkit-mask:
+                linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: rotateViewportBeam var(--beam-speed) linear infinite;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            padding: 6px;
+            pointer-events: none;
+            z-index: 99998;
+            filter: blur(8px);
+            opacity: 0.45;
+            background: conic-gradient(from var(--beam-angle),
+                    transparent 0deg,
+                    transparent 285deg,
+                    var(--beam-color-1) 330deg,
+                    var(--beam-color-2) 355deg,
+                    transparent 360deg);
+            -webkit-mask:
+                linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: rotateViewportBeam var(--beam-speed) linear infinite;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--ink);
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            position: fixed;
+            inset: 0 auto 0 0;
+            width: 246px;
+            background: #fff;
+            border-right: 1px solid var(--line);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            padding: 22px 14px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 4px 10px 25px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .brand-mark {
+            width: 42px;
+            height: 42px;
+            border-radius: 13px;
+            background: linear-gradient(135deg, var(--purple), #9b82f4);
+            display: grid;
+            place-items: center;
+            color: white;
+            font-size: 23px;
+            font-weight: 800;
+        }
+
+        .brand-title {
+            font-weight: 800;
+            font-size: 16px;
+        }
+
+        .brand-sub {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 3px;
+        }
+
+        .nav-label {
+            font-size: 10px;
+            letter-spacing: 1.3px;
+            font-weight: 800;
+            color: #aaa7bb;
+            padding: 22px 12px 9px;
+        }
+
+        .nav {
+            display: grid;
+            gap: 5px;
+        }
+
+        .nav a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 12px;
+            border-radius: 11px;
+            text-decoration: none;
+            color: #69687e;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.15s;
+        }
+
+        .nav a:hover,
+        .nav a.active {
+            background: var(--purple-soft);
+            color: var(--purple);
+        }
+
+        .nav-icon {
+            width: 22px;
+            text-align: center;
+            font-size: 17px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            border-top: 1px solid var(--line);
+            padding: 15px 10px 0;
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.6;
+        }
+
+        /* MAIN LAYOUT */
+        .main {
+            margin-left: 246px;
+            min-width: 0;
+        }
+
+        .topbar {
+            height: 76px;
+            background: rgba(255, 255, 255, .92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            position: sticky;
+            top: 0;
+            z-index: 8;
+        }
+
+        .page-title {
+            font-size: 19px;
+            font-weight: 800;
+        }
+
+        .page-subtitle {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .cmd-trigger-btn {
+            background: var(--purple-soft);
+            color: var(--purple);
+            border: 1px solid #ded8fa;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: 0.2s;
+        }
+
+        .cmd-trigger-btn:hover {
+            background: var(--purple);
+            color: #ffffff;
+        }
+
+        .cmd-trigger-btn kbd {
+            background: #ffffff;
+            border: 1px solid #d5cef7;
+            border-radius: 5px;
+            padding: 1px 6px;
+            font-size: 10.5px;
+            font-family: monospace;
+            color: var(--purple);
+        }
+
+        .audit-stamp {
+            font-size: 11.5px;
+            color: var(--muted);
+            background: #f8fafc;
+            border: 1px solid var(--line);
+            padding: 7px 12px;
+            border-radius: 20px;
+        }
+
+        .content {
+            max-width: 1580px;
+            margin: auto;
+            padding: 26px 30px 40px;
+        }
+
+        /* EXECUTIVE HERO BANNER */
+        .exec-hero {
+            background: linear-gradient(135deg, #1b1738 0%, #372678 55%, #7054d9 100%);
+            color: #ffffff;
+            border-radius: 18px;
+            padding: 26px 30px;
+            margin-bottom: 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            box-shadow: 0 14px 34px rgba(55, 38, 120, 0.22);
+        }
+
+        .exec-hero h1 {
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .exec-hero p {
+            font-size: 13px;
+            color: #dcd6f7;
+            max-width: 650px;
+            line-height: 1.5;
+        }
+
+        .export-cluster {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-hero {
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            backdrop-filter: blur(6px);
+        }
+
+        .btn-hero:hover {
+            background: rgba(255, 255, 255, 0.26);
+            transform: translateY(-1px);
+        }
+
+        .btn-hero.solid {
+            background: #ffffff;
+            color: var(--purple-dark);
+            border-color: #ffffff;
+        }
+
+        .btn-hero.solid:hover {
+            background: #f3f0ff;
+        }
+
+        /* REPORT FILTER & BUILDER STRIP */
+        .builder-bar {
+            background: #ffffff;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .builder-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .builder-select,
+        .builder-input {
+            padding: 9px 13px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            font-size: 12.5px;
+            color: var(--ink);
+            background: var(--surface2);
+            outline: none;
+            font-weight: 600;
+        }
+
+        .builder-select:focus,
+        .builder-input:focus {
+            border-color: var(--purple);
+            background: #ffffff;
+        }
+
+        /* KPI SCORECARDS */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .kpi-card {
+            background: #ffffff;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 18px 20px;
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--purple);
+        }
+
+        .kpi-card.green::after {
+            background: var(--green);
+        }
+
+        .kpi-card.amber::after {
+            background: var(--amber);
+        }
+
+        .kpi-card.blue::after {
+            background: var(--blue);
+        }
+
+        .kpi-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .kpi-val {
+            font-size: 28px;
+            font-weight: 800;
+            margin: 10px 0 6px;
+            color: var(--ink);
+        }
+
+        .kpi-sub {
+            font-size: 11.5px;
+            color: var(--muted);
+        }
+
+        /* CHARTS ROW */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1.35fr 0.85fr;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .panel {
+            background: #ffffff;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            min-width: 0;
+        }
+
+        .panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .panel-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--ink);
+        }
+
+        .panel-sub {
+            font-size: 11.5px;
+            color: var(--muted);
+            margin-top: 3px;
+        }
+
+        .panel-badge {
+            background: var(--purple-soft);
+            color: var(--purple);
+            font-size: 10.5px;
+            font-weight: 800;
+            padding: 5px 10px;
+            border-radius: 20px;
+        }
+
+        .chart-box {
+            height: 235px;
+            position: relative;
+        }
+
+        /* MODULE COMPLIANCE SCORECARD TABLE */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 720px;
+            font-size: 12.5px;
+        }
+
+        th {
+            text-align: left;
+            background: #faf9fd;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        td {
+            padding: 13px 14px;
+            border-bottom: 1px solid #f2f0f8;
+            color: #334155;
+            vertical-align: middle;
+        }
+
+        tbody tr:hover {
+            background: #faf9ff;
+        }
+
+        .sla-bar-bg {
+            width: 110px;
+            height: 7px;
+            background: #eceaf4;
+            border-radius: 10px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        .sla-bar-fill {
+            height: 100%;
+            border-radius: 10px;
+            background: var(--green);
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 750;
+        }
+
+        .pill-pass {
+            background: var(--green-soft);
+            color: var(--green);
+        }
+
+        .pill-warn {
+            background: var(--amber-soft);
+            color: var(--amber);
+        }
+
+        .pill-fail {
+            background: var(--red-soft);
+            color: var(--red);
+        }
+
+        /* GLOBAL CTRL+K COMMAND PALETTE */
+        .cmd-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(14, 11, 30, 0.65);
+            backdrop-filter: blur(5px);
+            z-index: 1600;
+            display: none;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 10vh;
+        }
+
+        .cmd-modal {
+            width: 100%;
+            max-width: 630px;
+            background: #131126;
+            border: 1px solid rgba(112, 84, 217, 0.55);
+            border-radius: 16px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            animation: modalPop 0.16s ease;
+            margin: 0 16px;
+        }
+
+        .cmd-search-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .cmd-search-header input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .cmd-search-header input::placeholder {
+            color: #7c7999;
+        }
+
+        .cmd-results-list {
+            max-height: 370px;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .cmd-section-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: #8c88ab;
+            padding: 8px 12px 4px;
+        }
+
+        .cmd-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            color: #e6e4f5;
+            font-size: 13.5px;
+            transition: 0.12s;
+            gap: 10px;
+        }
+
+        .cmd-item:hover,
+        .cmd-item.cmd-active {
+            background: rgba(112, 84, 217, 0.35);
+            color: #ffffff;
+        }
+
+        .cmd-item-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .cmd-item-title {
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cmd-item-sub {
+            font-size: 11.5px;
+            color: #9f9cbe;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cmd-badge {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: rgba(168, 85, 247, 0.2);
+            color: #d8b4fe;
+            flex-shrink: 0;
+        }
+
+        .cmd-footer {
+            display: flex;
+            justify-content: space-between;
+            padding: 9px 16px;
+            background: rgba(9, 7, 20, 0.65);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 11px;
+            color: #8c88ab;
+        }
+
+        @media (max-width: 1100px) {
+            .kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 760px) {
+            .sidebar {
+                width: 68px;
+                padding: 17px 8px;
+            }
+
+            .brand-copy,
+            .nav-label,
+            .nav a span:not(.nav-icon),
+            .sidebar-bottom {
+                display: none;
+            }
+
+            .main {
+                margin-left: 68px;
+            }
+
+            .content {
+                padding: 18px 14px;
+            }
+        }
+
+        /* CLEAN EXECUTIVE PDF PRINT STYLING */
+        @media print {
+
+            body::before,
+            body::after,
+            .sidebar,
+            .topbar,
+            .builder-bar,
+            .export-cluster,
+            .cmd-backdrop {
+                display: none !important;
+            }
+
+            .main {
+                margin-left: 0 !important;
+            }
+
+            .content {
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
+
+            body {
+                background: #ffffff !important;
+            }
+
+            .exec-hero {
+                background: #24233a !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .panel,
+            .kpi-card {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-mark">U</div>
+            <div class="brand-copy">
+                <div class="brand-title">Control Center</div>
+                <div class="brand-sub">Unified Monitoring System</div>
+            </div>
+        </div>
+
+        <nav class="nav">
+            <a href="dashboard.html"><span class="nav-icon">▦</span><span>Dashboard</span></a>
+            <a href="expiry-monitoring.html"><span class="nav-icon">♙</span><span>Website &amp; SSL</span></a>
+            <a href="ip.html"><span class="nav-icon">◎</span><span>Network / IP</span></a>
+            <a href="server-monitoring.html"><span class="nav-icon">▣</span><span>Server Monitor</span></a>
+            <a href="endpoint.html"><span class="nav-icon">▤</span><span>Laptop &amp; Endpoint</span></a>
+        </nav>
+
+        <div class="nav-label">MANAGEMENT</div>
+        <nav class="nav">
+            <a href="alerts.html"><span class="nav-icon">♧</span><span>Alerts</span></a>
+            <a class="active" href="reports.html"><span class="nav-icon">▥</span><span>Reports</span></a>
+            <a href="add-resource.html"><span class="nav-icon">＋</span><span>Add &amp; Verify Resource</span></a>
+            <a href="settings.html"><span class="nav-icon">⚙</span><span>Settings</span></a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            Unified Monitoring System<br>
+            Audit &amp; SLA Reporting Engine
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <div class="page-title">Executive Reports &amp; SLA Compliance</div>
+                <div class="page-subtitle">Cross-module infrastructure audit, availability SLA &amp; incident analytics
+                </div>
+            </div>
+
+            <div class="top-actions">
+                <button type="button" class="cmd-trigger-btn" onclick="openCommandPalette()">🔍 Quick Jump
+                    <kbd>Ctrl+K</kbd></button>
+                <span class="audit-stamp" id="auditGeneratedStamp">Generated: --</span>
+            </div>
+        </header>
+
+        <div class="content">
+            <!-- EXECUTIVE HERO -->
+            <section class="exec-hero">
+                <div>
+                    <h1>Enterprise Infrastructure &amp; SLA Audit Report</h1>
+                    <p>Consolidated real-time telemetry across Websites, SSL Certificates, Servers, Network IPs, and
+                        Employee Endpoints ready for stakeholder review or compliance export.</p>
+                </div>
+                <div class="export-cluster">
+                    <button type="button" class="btn-hero" onclick="loadReportData()">↻ Sync Live Data</button>
+                    <button type="button" class="btn-hero" onclick="exportAuditCSV()">📊 Export CSV</button>
+                    <button type="button" class="btn-hero" onclick="exportAuditJSON()">{ } Export JSON</button>
+                    <button type="button" class="btn-hero solid" onclick="window.print()">🖨️ Print / Save PDF</button>
+                </div>
+            </section>
+
+            <!-- CUSTOM REPORT BUILDER BAR -->
+            <section class="builder-bar">
+                <div class="builder-controls">
+                    <strong style="font-size:13px; color:var(--purple);">📋 Audit Scope:</strong>
+                    <select id="scopeFilter" class="builder-select" onchange="renderAuditTable()">
+                        <option value="ALL">All Infrastructure Modules (Full Audit)</option>
+                        <option value="WEBSITE">Website &amp; SSL Certificates Only</option>
+                        <option value="SERVER">Server Infrastructure Only</option>
+                        <option value="NETWORK">Network / IP Devices Only</option>
+                        <option value="ENDPOINT">Laptops &amp; Endpoints Only</option>
+                    </select>
+
+                    <select id="statusFilter" class="builder-select" onchange="renderAuditTable()">
+                        <option value="ALL">All Compliance States</option>
+                        <option value="HEALTHY">Compliant / Healthy Only</option>
+                        <option value="ISSUE">Non-Compliant / Warning / Critical</option>
+                    </select>
+
+                    <input type="text" id="auditSearch" class="builder-input"
+                        placeholder="Filter resource name, IP, or URL..." oninput="renderAuditTable()">
+                </div>
+                <div style="font-size:12px; color:var(--muted); font-weight:600;" id="auditRowCount">0 records in report
+                </div>
+            </section>
+
+            <!-- KPI SCORECARDS -->
+            <section class="kpi-grid">
+                <article class="kpi-card green">
+                    <div class="kpi-label">Composite Uptime SLA</div>
+                    <div class="kpi-val" id="kpiSla">--%</div>
+                    <div class="kpi-sub" id="kpiSlaNote">Calculated across all live probes</div>
+                </article>
+
+                <article class="kpi-card">
+                    <div class="kpi-label">Total Audited Assets</div>
+                    <div class="kpi-val" id="kpiTotalAssets">0</div>
+                    <div class="kpi-sub">Websites, Servers, IPs &amp; Endpoints</div>
+                </article>
+
+                <article class="kpi-card blue">
+                    <div class="kpi-label">Avg Service Latency</div>
+                    <div class="kpi-val" id="kpiAvgLatency">-- ms</div>
+                    <div class="kpi-sub">Mean HTTP &amp; ICMP response time</div>
+                </article>
+
+                <article class="kpi-card amber">
+                    <div class="kpi-label">Open Incidents / Alerts</div>
+                    <div class="kpi-val" id="kpiOpenAlerts">0</div>
+                    <div class="kpi-sub" id="kpiAlertBreakdown">0 Critical &bull; 0 Warning</div>
+                </article>
+            </section>
+
+            <!-- VISUAL CHARTS -->
+            <section class="charts-grid">
+                <article class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title">Module Health &amp; SLA Comparison</h2>
+                            <div class="panel-sub">Healthy vs Non-Compliant assets by monitoring domain</div>
+                        </div>
+                        <span class="panel-badge">SLA MATRIX</span>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="moduleSlaChart"></canvas>
+                    </div>
+                </article>
+
+                <article class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title">Incident &amp; Alert Distribution</h2>
+                            <div class="panel-sub">Breakdown of active alerts by severity level</div>
+                        </div>
+                        <span class="panel-badge">RISK PROFILE</span>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="alertRiskChart"></canvas>
+                    </div>
+                </article>
+            </section>
+
+            <!-- DETAILED COMPLIANCE AUDIT LEDGER -->
+            <section class="panel">
+                <div class="panel-head">
+                    <div>
+                        <h2 class="panel-title">Unified Asset Compliance &amp; Telemetry Ledger</h2>
+                        <div class="panel-sub">Granular status, SLA score, latency, and audit verdict for every
+                            registered resource</div>
+                    </div>
+                    <span class="panel-badge">AUDIT LEDGER</span>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Module</th>
+                                <th>Resource / Host Name</th>
+                                <th>Target (URL / IP)</th>
+                                <th>Latency / Load</th>
+                                <th>SLA Health</th>
+                                <th>Audit Verdict</th>
+                                <th>Last Verified</th>
+                            </tr>
+                        </thead>
+                        <tbody id="auditLedgerBody">
+                            <tr>
+                                <td colspan="7" style="text-align:center; padding:28px; color:var(--muted);">Compiling
+                                    executive audit ledger...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- GLOBAL CTRL+K COMMAND PALETTE -->
+    <div id="cmdBackdrop" class="cmd-backdrop" onclick="if(event.target.id==='cmdBackdrop') closeCommandPalette()">
+        <div class="cmd-modal" onclick="event.stopPropagation()">
+            <div class="cmd-search-header">
+                <span style="font-size:16px; color:#c084fc;">⌘</span>
+                <input type="text" id="cmdSearchInput"
+                    placeholder="Jump to any Module, Export Report (CSV / PDF), or Resource..."
+                    oninput="renderCommandResults()" onkeydown="handleCommandKeys(event)">
+                <button type="button" onclick="closeCommandPalette()"
+                    style="background:rgba(255,255,255,0.08); border:none; color:#9f9cbe; padding:4px 8px; border-radius:6px; font-size:11px; cursor:pointer;">ESC</button>
+            </div>
+            <div id="cmdResultsList" class="cmd-results-list"></div>
+            <div class="cmd-footer">
+                <span>↑↓ Navigate &bull; Enter Execute &bull; Esc Close</span>
+                <span>Executive Report Search</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ROOT_BASE = window.UMS_BASE_URL;
+
+        let auditRecords = [];
+        let allAlerts = [];
+        let moduleSlaChart = null;
+        let alertRiskChart = null;
+        let cmdFilteredItems = [];
+        let cmdSelectedIndex = 0;
+
+        function esc(v) {
+            return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+        }
+
+        async function safeFetchJson(url) {
+            try {
+                const res = await fetch(url, { cache: "no-store" });
+                if (!res.ok) return [];
+                return await res.json();
+            } catch (_) {
+                return [];
+            }
+        }
+
+        async function loadReportData() {
+            document.getElementById("auditGeneratedStamp").textContent = "Generated: " + new Date().toLocaleString();
+
+            const [websites, servers, networkDevices, endpoints, alerts] = await Promise.all([
+                safeFetchJson(`${ROOT_BASE}/api/websites`),
+                safeFetchJson(`${ROOT_BASE}/api/servers/metrics`),
+                safeFetchJson(`${ROOT_BASE}/network-devices`),
+                safeFetchJson(`${ROOT_BASE}/api/endpoints`),
+                safeFetchJson(`${ROOT_BASE}/api/common-alerts`)
+            ]);
+
+            allAlerts = Array.isArray(alerts) ? alerts : [];
+            const normalized = [];
+
+            (Array.isArray(websites) ? websites : []).forEach(w => {
+                const up = ["UP", "HEALTHY", "VALID"].includes(String(w.status || "").toUpperCase());
+                normalized.push({
+                    module: "WEBSITE",
+                    moduleLabel: "Website & SSL",
+                    name: w.websiteName || w.url || "Website",
+                    target: w.url || "--",
+                    metric: w.responseTime != null ? `${w.responseTime} ms (HTTP ${w.httpStatusCode ?? 200})` : "--",
+                    latencyNum: Number(w.responseTime) || 0,
+                    slaPct: up ? 100 : 0,
+                    healthy: up,
+                    statusLabel: up ? "COMPLIANT" : String(w.status || "DOWN").toUpperCase(),
+                    checkedAt: w.lastChecked ? new Date(w.lastChecked).toLocaleString() : "Live"
+                });
+            });
+
+            (Array.isArray(servers) ? servers : []).forEach(s => {
+                const cpu = Number(s.cpuUsage ?? s.cpu ?? 0);
+                const ram = Number(s.memoryUsage ?? s.ram ?? 0);
+                const down = ["DOWN", "CRITICAL", "OFFLINE"].includes(String(s.status || "").toUpperCase()) || cpu > 90 || ram > 90;
+                normalized.push({
+                    module: "SERVER",
+                    moduleLabel: "Server Monitor",
+                    name: s.serverName || s.hostname || `Server #${s.id || ""}`,
+                    target: s.ipAddress || s.hostname || "--",
+                    metric: `CPU ${cpu.toFixed(0)}% • RAM ${ram.toFixed(0)}%`,
+                    latencyNum: 0,
+                    slaPct: down ? 50 : 100,
+                    healthy: !down,
+                    statusLabel: down ? "CRITICAL LOAD" : "HEALTHY",
+                    checkedAt: s.lastChecked ? new Date(s.lastChecked).toLocaleString() : "Live"
+                });
+            });
+
+            (Array.isArray(networkDevices) ? networkDevices : []).forEach(n => {
+                const online = ["ONLINE", "UP", "REACHABLE", "HEALTHY"].includes(String(n.status || "").toUpperCase());
+                normalized.push({
+                    module: "NETWORK",
+                    moduleLabel: "Network / IP",
+                    name: n.deviceName || n.hostname || n.ipAddress || "Network Node",
+                    target: n.ipAddress || "--",
+                    metric: n.responseTime != null ? `${n.responseTime} ms Ping` : (online ? "Reachable" : "Timeout"),
+                    latencyNum: Number(n.responseTime) || 0,
+                    slaPct: online ? 100 : 0,
+                    healthy: online,
+                    statusLabel: online ? "REACHABLE" : "UNREACHABLE",
+                    checkedAt: n.lastChecked ? new Date(n.lastChecked).toLocaleString() : "Live"
+                });
+            });
+
+            (Array.isArray(endpoints) ? endpoints : []).forEach(e => {
+                const online = ["ONLINE", "UP", "HEALTHY", "NORMAL"].includes(String(e.status || "").toUpperCase());
+                normalized.push({
+                    module: "ENDPOINT",
+                    moduleLabel: "Laptop & Endpoint",
+                    name: `${e.deviceName || "Workstation"} (${e.employeeName || "Staff"})`,
+                    target: `${e.hostname || ""} • ${e.ipAddress || "N/A"}`,
+                    metric: `${e.operatingSystem || "OS"} • Disk ${e.diskUsage ?? 0}%`,
+                    latencyNum: 0,
+                    slaPct: online ? 100 : 40,
+                    healthy: online,
+                    statusLabel: online ? "COMPLIANT" : "OFFLINE",
+                    checkedAt: e.lastChecked ? new Date(e.lastChecked).toLocaleString() : "Live"
+                });
+            });
+
+            auditRecords = normalized;
+            updateExecutiveKPIs();
+            renderCharts();
+            renderAuditTable();
+        }
+
+        function updateExecutiveKPIs() {
+            const total = auditRecords.length;
+            const healthyCount = auditRecords.filter(r => r.healthy).length;
+            const slaPct = total > 0 ? ((healthyCount / total) * 100).toFixed(1) : "100.0";
+
+            const latencies = auditRecords.map(r => r.latencyNum).filter(v => v > 0);
+            const avgLat = latencies.length > 0 ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length) : 0;
+
+            const activeAlerts = allAlerts.filter(a => a.acknowledged !== true);
+            const critCount = activeAlerts.filter(a => String(a.severity || "").toUpperCase() === "CRITICAL").length;
+            const warnCount = activeAlerts.filter(a => String(a.severity || "").toUpperCase() === "WARNING").length;
+
+            document.getElementById("kpiSla").textContent = `${slaPct}%`;
+            document.getElementById("kpiSlaNote").textContent = `${healthyCount} of ${total} assets passing SLA checks`;
+            document.getElementById("kpiTotalAssets").textContent = total;
+            document.getElementById("kpiAvgLatency").textContent = `${avgLat} ms`;
+            document.getElementById("kpiOpenAlerts").textContent = activeAlerts.length;
+            document.getElementById("kpiAlertBreakdown").textContent = `${critCount} Critical • ${warnCount} Warning`;
+
+            document.body.classList.remove("noc-critical", "noc-warning");
+            if (critCount > 0) document.body.classList.add("noc-critical");
+            else if (warnCount > 0) document.body.classList.add("noc-warning");
+        }
+
+        function renderCharts() {
+            const modules = ["WEBSITE", "NETWORK", "SERVER", "ENDPOINT"];
+            const labels = ["Website & SSL", "Network / IP", "Servers", "Endpoints"];
+            const healthyData = modules.map(m => auditRecords.filter(r => r.module === m && r.healthy).length);
+            const issueData = modules.map(m => auditRecords.filter(r => r.module === m && !r.healthy).length);
+
+            if (moduleSlaChart) moduleSlaChart.destroy();
+            moduleSlaChart = new Chart(document.getElementById("moduleSlaChart"), {
+                type: "bar",
+                data: {
+                    labels,
+                    datasets: [
+                        { label: "Compliant / Healthy", data: healthyData, backgroundColor: "#16a879", borderRadius: 6 },
+                        { label: "Non-Compliant / Down", data: issueData, backgroundColor: "#dc5362", borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                    }
+                }
+            });
+
+            const crit = allAlerts.filter(a => String(a.severity || "").toUpperCase() === "CRITICAL" && !a.acknowledged).length;
+            const warn = allAlerts.filter(a => String(a.severity || "").toUpperCase() === "WARNING" && !a.acknowledged).length;
+            const info = allAlerts.filter(a => !["CRITICAL", "WARNING"].includes(String(a.severity || "").toUpperCase()) && !a.acknowledged).length;
+            const ack = allAlerts.filter(a => a.acknowledged === true).length;
+
+            if (alertRiskChart) alertRiskChart.destroy();
+            alertRiskChart = new Chart(document.getElementById("alertRiskChart"), {
+                type: "doughnut",
+                data: {
+                    labels: ["Critical", "Warning", "Info", "Resolved / Ack"],
+                    datasets: [{
+                        data: [crit, warn, info, ack],
+                        backgroundColor: ["#dc5362", "#d98a18", "#3979df", "#16a879"],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: "68%"
+                }
+            });
+        }
+
+        function getFilteredAuditRows() {
+            const scope = document.getElementById("scopeFilter").value;
+            const status = document.getElementById("statusFilter").value;
+            const q = document.getElementById("auditSearch").value.toLowerCase().trim();
+
+            return auditRecords.filter(r => {
+                if (scope !== "ALL" && r.module !== scope) return false;
+                if (status === "HEALTHY" && !r.healthy) return false;
+                if (status === "ISSUE" && r.healthy) return false;
+                if (q && !r.name.toLowerCase().includes(q) && !r.target.toLowerCase().includes(q) && !r.moduleLabel.toLowerCase().includes(q)) return false;
+                return true;
+            });
+        }
+
+        function renderAuditTable() {
+            const rows = getFilteredAuditRows();
+            document.getElementById("auditRowCount").textContent = `${rows.length} record(s) in report`;
+            const tbody = document.getElementById("auditLedgerBody");
+
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:28px; color:var(--muted);">No audit records match the selected filters.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rows.map(r => `
+                <tr>
+                    <td><strong>${esc(r.moduleLabel)}</strong></td>
+                    <td>${esc(r.name)}</td>
+                    <td style="font-family:monospace; font-size:12px;">${esc(r.target)}</td>
+                    <td>${esc(r.metric)}</td>
+                    <td>
+                        <div class="sla-bar-bg">
+                            <div class="sla-bar-fill" style="width:${r.slaPct}%; background:${r.healthy ? "#16a879" : "#dc5362"};"></div>
+                        </div>
+                        <strong>${r.slaPct}%</strong>
+                    </td>
+                    <td><span class="pill ${r.healthy ? "pill-pass" : "pill-fail"}">${esc(r.statusLabel)}</span></td>
+                    <td style="font-size:11.5px; color:var(--muted);">${esc(r.checkedAt)}</td>
+                </tr>
+            `).join("");
+        }
+
+        function exportAuditCSV() {
+            const rows = getFilteredAuditRows();
+            const header = ["Module", "Resource Name", "Target", "Telemetry", "SLA %", "Verdict", "Last Verified"];
+            const csvLines = [
+                header.join(","),
+                ...rows.map(r => [r.moduleLabel, r.name, r.target, r.metric, r.slaPct + "%", r.statusLabel, r.checkedAt]
+                    .map(v => `"${String(v ?? "").replaceAll('"', '""')}"`).join(","))
+            ];
+            const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `UMS-Executive-Audit-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportAuditJSON() {
+            const payload = {
+                generatedAt: new Date().toISOString(),
+                totalRecords: auditRecords.length,
+                records: getFilteredAuditRows()
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `UMS-Compliance-Audit-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        /* =========================================================
+           GLOBAL CTRL+K COMMAND PALETTE
+           ========================================================= */
+        function openCommandPalette() {
+            const backdrop = document.getElementById("cmdBackdrop");
+            const input = document.getElementById("cmdSearchInput");
+            backdrop.style.display = "flex";
+            input.value = "";
+            cmdSelectedIndex = 0;
+            renderCommandResults();
+            setTimeout(() => input.focus(), 20);
+        }
+
+        function closeCommandPalette() { document.getElementById("cmdBackdrop").style.display = "none"; }
+
+        function buildCommandCatalog() {
+            return [
+                { group: "Report Actions", icon: "📊", title: "Export Current Audit Report as CSV", sub: "Download filtered infrastructure audit spreadsheet", badge: "CSV", action: () => { closeCommandPalette(); exportAuditCSV(); } },
+                { group: "Report Actions", icon: "🖨️", title: "Print / Save Executive PDF Report", sub: "Clean A4 stakeholder compliance print view", badge: "PDF", action: () => { closeCommandPalette(); window.print(); } },
+                { group: "Report Actions", icon: "{ }", title: "Export Raw JSON Compliance Snapshot", sub: "Download structured JSON telemetry dump", badge: "JSON", action: () => { closeCommandPalette(); exportAuditJSON(); } },
+                { group: "Unified Navigation", icon: "▦", title: "Dashboard (Control Center)", sub: "Global health, response trends & live alerts", badge: "HOME", action: () => window.location.href = "dashboard.html" },
+                { group: "Unified Navigation", icon: "🛡", title: "Website & SSL Expiry Monitoring", sub: "Certificates, domain expiry & HTTPS uptime", badge: "SSL", action: () => window.location.href = "expiry-monitoring.html" },
+                { group: "Unified Navigation", icon: "◎", title: "Network / IP NOC Center", sub: "Ping latency, subnet topology & port probes", badge: "IP", action: () => window.location.href = "ip.html" },
+                { group: "Unified Navigation", icon: "▣", title: "Server Infrastructure Monitor", sub: "CPU, RAM, Disk & IOPS telemetry", badge: "SERVERS", action: () => window.location.href = "server-monitoring.html" },
+                { group: "Unified Navigation", icon: "💻", title: "Laptop & Endpoint MDM Center", sub: "Workstation compliance & hardware telemetry", badge: "ENDPOINTS", action: () => window.location.href = "endpoint.html" },
+                { group: "Unified Navigation", icon: "♧", title: "Alerts & Incident Center", sub: "Triage active alerts & AI root-cause analysis", badge: "ALERTS", action: () => window.location.href = "alerts.html" }
+            ];
+        }
+
+        function renderCommandResults() {
+            const q = document.getElementById("cmdSearchInput").value.toLowerCase().trim();
+            const catalog = buildCommandCatalog();
+            cmdFilteredItems = q ? catalog.filter(i => i.title.toLowerCase().includes(q) || i.sub.toLowerCase().includes(q)) : catalog;
+            if (cmdSelectedIndex >= cmdFilteredItems.length) cmdSelectedIndex = 0;
+
+            const container = document.getElementById("cmdResultsList");
+            let lastGroup = "";
+            container.innerHTML = cmdFilteredItems.map((item, idx) => {
+                const grp = item.group !== lastGroup ? `<div class="cmd-section-label">${esc(item.group)}</div>` : "";
+                lastGroup = item.group;
+                return `
+                    ${grp}
+                    <div class="cmd-item ${idx === cmdSelectedIndex ? "cmd-active" : ""}" onmouseenter="cmdSelectedIndex=${idx}" onclick="executeCommandItem(${idx})">
+                        <div class="cmd-item-left">
+                            <span style="font-size:16px;">${item.icon}</span>
+                            <div style="min-width:0;">
+                                <div class="cmd-item-title">${esc(item.title)}</div>
+                                <div class="cmd-item-sub">${esc(item.sub)}</div>
+                            </div>
+                        </div>
+                        <span class="cmd-badge">${esc(item.badge)}</span>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function executeCommandItem(idx) {
+            if (cmdFilteredItems[idx]) cmdFilteredItems[idx].action();
+        }
+
+        function handleCommandKeys(e) {
+            if (e.key === "ArrowDown") { e.preventDefault(); cmdSelectedIndex = (cmdSelectedIndex + 1) % Math.max(1, cmdFilteredItems.length); renderCommandResults(); }
+            else if (e.key === "ArrowUp") { e.preventDefault(); cmdSelectedIndex = (cmdSelectedIndex - 1 + Math.max(1, cmdFilteredItems.length)) % Math.max(1, cmdFilteredItems.length); renderCommandResults(); }
+            else if (e.key === "Enter") { e.preventDefault(); executeCommandItem(cmdSelectedIndex); }
+            else if (e.key === "Escape") { closeCommandPalette(); }
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                document.getElementById("cmdBackdrop").style.display === "flex" ? closeCommandPalette() : openCommandPalette();
+            } else if (e.key === "Escape") {
+                closeCommandPalette();
+            }
+        });
+
+        loadReportData();
+    </script>
+</body>
+
+</html>

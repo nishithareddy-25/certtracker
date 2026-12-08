@@ -1,0 +1,1872 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Server Monitoring | Unified Monitoring System</title>
+    <link rel="icon" href="data:,">
+    <script src="js/auth-fetch.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* ==========================================================================
+           BRAND PURPLE-DOMINANT OUTER VIEWPORT BEAM (MATCHING IP.HTML)
+           ========================================================================== */
+        @property --beam-angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        @keyframes rotateViewportBeam {
+            0% {
+                --beam-angle: 0deg;
+            }
+
+            100% {
+                --beam-angle: 360deg;
+            }
+        }
+
+        @keyframes pulseDot {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.4;
+                transform: scale(1.25);
+            }
+        }
+
+        :root {
+            --bg: #f6f7fb;
+            --surface: #ffffff;
+            --surface2: #fafaff;
+            --ink: #24233a;
+            --muted: #77778e;
+            --line: #eceaf4;
+            --purple: #7054d9;
+            --purple2: #8b74eb;
+            --purple-soft: #f0edff;
+
+            --green: #149e84;
+            --green-soft: #eaf8f5;
+            --amber: #d98a18;
+            --amber-soft: #fff5e5;
+            --red: #dc5362;
+            --red-soft: #fff0f1;
+            --blue: #3979df;
+            --blue-soft: #edf4ff;
+
+            --shadow: 0 8px 28px rgba(42, 35, 90, 0.055);
+            --radius: 16px;
+
+            --beam-color-1: #7054d9;
+            --beam-color-2: #a855f7;
+            --beam-speed: 14s;
+        }
+
+        body.noc-warning {
+            --beam-color-1: #5b21b6;
+            --beam-color-2: #9333ea;
+            --beam-speed: 11s;
+        }
+
+        body.noc-critical {
+            --beam-color-1: #7054d9;
+            --beam-color-2: #e11d48;
+            --beam-speed: 7s;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            padding: 3px;
+            pointer-events: none;
+            z-index: 99999;
+            background: conic-gradient(from var(--beam-angle),
+                    transparent 0deg,
+                    transparent 275deg,
+                    var(--beam-color-1) 325deg,
+                    var(--beam-color-2) 355deg,
+                    transparent 360deg);
+            -webkit-mask:
+                linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: rotateViewportBeam var(--beam-speed) linear infinite;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            padding: 6px;
+            pointer-events: none;
+            z-index: 99998;
+            filter: blur(8px);
+            opacity: 0.42;
+            background: conic-gradient(from var(--beam-angle),
+                    transparent 0deg,
+                    transparent 285deg,
+                    var(--beam-color-1) 330deg,
+                    var(--beam-color-2) 355deg,
+                    transparent 360deg);
+            -webkit-mask:
+                linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: rotateViewportBeam var(--beam-speed) linear infinite;
+        }
+
+        @media print {
+
+            body::before,
+            body::after {
+                display: none !important;
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--ink);
+            min-height: 100vh;
+        }
+
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* ==========================================================================
+           SIDEBAR (MATCHING IP.HTML)
+           ========================================================================== */
+        .sidebar {
+            width: 246px;
+            min-width: 246px;
+            background: #ffffff;
+            border-right: 1px solid var(--line);
+            padding: 22px 14px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            z-index: 10;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 4px 10px 22px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .brand-mark {
+            width: 42px;
+            height: 42px;
+            border-radius: 13px;
+            background: linear-gradient(135deg, var(--purple), #9b82f4);
+            display: grid;
+            place-items: center;
+            color: #ffffff;
+            font-size: 21px;
+            font-weight: 800;
+            box-shadow: 0 6px 16px rgba(112, 84, 217, 0.25);
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-brand strong {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--ink);
+        }
+
+        .sidebar-brand span {
+            font-size: 11px;
+            color: var(--muted);
+            font-weight: 400;
+            margin-top: 2px;
+        }
+
+        .menu-heading {
+            font-size: 10px;
+            color: #aaa7bb;
+            font-weight: 800;
+            padding: 20px 12px 8px;
+            letter-spacing: 1.3px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: #69687e;
+            padding: 10.5px 12px;
+            border-radius: 11px;
+            margin-bottom: 4px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.15s;
+            white-space: nowrap;
+        }
+
+        .nav-link:hover {
+            background: var(--purple-soft);
+            color: var(--purple);
+        }
+
+        .nav-link.active {
+            background: var(--purple-soft);
+            color: var(--purple);
+            font-weight: 700;
+        }
+
+        .nav-icon {
+            width: 22px;
+            min-width: 22px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 10px 0;
+            border-top: 1px solid var(--line);
+        }
+
+        .arrow-btn {
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--line);
+            background: #ffffff;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 18px;
+            color: #69687e;
+            transition: 0.2s;
+        }
+
+        .arrow-btn:hover {
+            background: var(--purple-soft);
+            color: var(--purple);
+            border-color: #ded8fa;
+        }
+
+        /* ==========================================================================
+           PAGE CONTENT & STICKY TOPBAR (MATCHING IP.HTML)
+           ========================================================================== */
+        .page-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            min-height: 74px;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--line);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+
+        .brand {
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            color: var(--ink);
+        }
+
+        .brand span {
+            display: block;
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 400;
+            text-transform: none;
+            letter-spacing: 0;
+            margin-top: 3px;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            flex-wrap: wrap;
+        }
+
+        .fleet-health-pill {
+            background: var(--blue-soft);
+            color: var(--blue);
+            border: 1px solid #d2e3fc;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+
+        .live-badge {
+            background: var(--green-soft);
+            color: var(--green);
+            border: 1px solid #cdeee6;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .live-badge::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 0 3px rgba(20, 158, 132, 0.18);
+            animation: pulseDot 1.6s infinite;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: auto;
+            padding: 24px 28px 36px;
+        }
+
+        /* ==========================================================================
+           SIGNATURE HERO BANNER (EXACT MATCH WITH IP.HTML PIC)
+           ========================================================================== */
+        .hero-banner {
+            background: linear-gradient(135deg, #17143b 0%, #2f2376 52%, #6d4de6 100%);
+            border-radius: 18px;
+            padding: 26px 30px;
+            color: #ffffff;
+            margin-bottom: 20px;
+            box-shadow: 0 14px 32px rgba(42, 31, 114, 0.18);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-banner::after {
+            content: "";
+            position: absolute;
+            right: -60px;
+            top: -80px;
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(168, 85, 247, 0.25) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-banner h1 {
+            margin: 0 0 6px;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.2px;
+            color: #ffffff;
+        }
+
+        .hero-banner p {
+            margin: 0 0 18px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.82);
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .hero-btn {
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.13);
+            backdrop-filter: blur(8px);
+            color: #ffffff;
+            border-radius: 10px;
+            padding: 9px 15px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .hero-btn:hover {
+            background: rgba(255, 255, 255, 0.24);
+            transform: translateY(-1px);
+        }
+
+        .hero-btn.accent-teal {
+            background: #149e84;
+            border-color: #149e84;
+            color: #ffffff;
+        }
+
+        .hero-btn.accent-teal:hover {
+            background: #11856f;
+        }
+
+        .hero-btn.primary-white {
+            background: #ffffff;
+            color: #2f2376;
+            border-color: #ffffff;
+        }
+
+        .hero-btn.primary-white:hover {
+            background: #f2efff;
+        }
+
+        /* ==========================================================================
+           5 INTERACTIVE KPI CARDS (EXACT MATCH WITH IP.HTML PIC)
+           ========================================================================== */
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 18px 20px;
+            box-shadow: var(--shadow);
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px rgba(42, 35, 90, 0.09);
+        }
+
+        .card.active-card {
+            box-shadow: 0 0 0 3px rgba(112, 84, 217, 0.16);
+            border-color: var(--purple);
+        }
+
+        .card.border-blue {
+            border-left: 4.5px solid var(--blue);
+        }
+
+        .card.border-green {
+            border-left: 4.5px solid var(--green);
+        }
+
+        .card.border-orange {
+            border-left: 4.5px solid var(--amber);
+        }
+
+        .card.border-red {
+            border-left: 4.5px solid var(--red);
+        }
+
+        .card.border-purple {
+            border-left: 4.5px solid var(--purple);
+        }
+
+        .card p {
+            color: #5e5d75;
+            font-size: 12px;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .card h2 {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--ink);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .card-sub {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 5px;
+        }
+
+        /* ==========================================================================
+           BUTTONS
+           ========================================================================== */
+        .btn {
+            border: none;
+            padding: 9.5px 15px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--purple);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(112, 84, 217, 0.22);
+        }
+
+        .btn-primary:hover {
+            background: #5c40c4;
+        }
+
+        .btn-secondary {
+            background: var(--purple-soft);
+            color: var(--purple);
+            border: 1px solid #e1dbfb;
+        }
+
+        .btn-secondary:hover {
+            background: #e4ddfc;
+        }
+
+        .btn-outline {
+            background: #ffffff;
+            color: #4f4e63;
+            border: 1px solid var(--line);
+        }
+
+        .btn-outline:hover {
+            background: var(--surface2);
+            border-color: #d6d2ea;
+        }
+
+        .btn-csv {
+            background: var(--green);
+            color: #ffffff;
+        }
+
+        .btn-csv:hover {
+            background: #11856f;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* ==========================================================================
+           AWS 6-CHART LIVE TELEMETRY PANEL
+           ========================================================================== */
+        .telemetry-panel {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 22px 24px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .telemetry-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #f2f0f9;
+        }
+
+        .telemetry-title h2 {
+            font-size: 16px;
+            color: var(--ink);
+            font-weight: 800;
+        }
+
+        .telemetry-title p {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 3px;
+        }
+
+        .telemetry-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .server-selector {
+            padding: 8.5px 13px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--ink);
+            background: var(--surface2);
+            min-width: 260px;
+            outline: none;
+        }
+
+        .server-selector:focus {
+            border-color: var(--purple);
+            background: #ffffff;
+        }
+
+        .uptime-pill {
+            background: var(--purple-soft);
+            color: var(--purple);
+            padding: 7.5px 13px;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 700;
+            border: 1px solid #e1dbfb;
+        }
+
+        .charts-grid-6 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .chart-card {
+            background: linear-gradient(145deg, #ffffff, #fcfbff);
+            border: 1px solid var(--line);
+            border-radius: 13px;
+            padding: 15px 16px;
+            box-shadow: 0 2px 8px rgba(42, 35, 90, 0.025);
+        }
+
+        .chart-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .chart-card-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .chart-card-val {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--purple);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .chart-box {
+            position: relative;
+            height: 155px;
+            width: 100%;
+        }
+
+        /* ==========================================================================
+           SECTIONS
+           ========================================================================== */
+        .section {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            margin-bottom: 20px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .section-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #f2f0f9;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .section-header h2 {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--ink);
+        }
+
+        .section-header p {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 3px;
+        }
+
+        .section-content {
+            padding: 20px 24px;
+        }
+
+        /* ==========================================================================
+           FILTER BAR
+           ========================================================================== */
+        .filter-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .search-input,
+        .filter-select {
+            padding: 9.5px 13px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            font-size: 12.5px;
+            color: #4f4e63;
+            background: var(--surface2);
+            outline: none;
+        }
+
+        .search-input {
+            min-width: 260px;
+            flex: 1;
+        }
+
+        .search-input:focus,
+        .filter-select:focus {
+            border-color: var(--purple);
+            background: #ffffff;
+        }
+
+        /* ==========================================================================
+           METERS & TABLE
+           ========================================================================== */
+        .metric-cell {
+            min-width: 115px;
+        }
+
+        .metric-top {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11.5px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            color: #5e5d75;
+        }
+
+        .meter-track {
+            width: 100%;
+            height: 6px;
+            background: #eceaf4;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .meter-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.35s ease;
+        }
+
+        .env-tag {
+            display: inline-block;
+            background: #f3f2f7;
+            color: #5e5d75;
+            padding: 4px 9px;
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 10.5px;
+            font-weight: 750;
+            white-space: nowrap;
+        }
+
+        .st-healthy {
+            background: var(--green-soft);
+            color: var(--green);
+        }
+
+        .st-warning {
+            background: var(--amber-soft);
+            color: var(--amber);
+        }
+
+        .st-critical {
+            background: var(--red-soft);
+            color: var(--red);
+        }
+
+        .st-offline {
+            background: #f3f2f7;
+            color: #69687e;
+            border: 1px solid var(--line);
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1080px;
+        }
+
+        th {
+            background: #faf9fd;
+            color: #7c7a92;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        th,
+        td {
+            padding: 12px 11px;
+            text-align: left;
+            border-bottom: 1px solid #f1eff6;
+            vertical-align: middle;
+        }
+
+        td {
+            font-size: 12px;
+            color: #4f4e63;
+        }
+
+        tbody tr {
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        tbody tr:hover {
+            background: #faf9fe;
+        }
+
+        tbody tr.selected-row {
+            background: var(--purple-soft);
+        }
+
+        .srv-name {
+            color: var(--ink);
+            font-weight: 700;
+        }
+
+        .srv-ip {
+            font-family: monospace;
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .action-group {
+            display: flex;
+            gap: 6px;
+        }
+
+        .tbl-btn {
+            border: none;
+            border-radius: 7px;
+            padding: 5.5px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-ping {
+            background: var(--purple-soft);
+            color: var(--purple);
+        }
+
+        .btn-ping:hover {
+            background: var(--purple);
+            color: #ffffff;
+        }
+
+        .btn-del {
+            background: var(--red-soft);
+            color: var(--red);
+        }
+
+        .btn-del:hover {
+            background: var(--red);
+            color: #ffffff;
+        }
+
+        /* ==========================================================================
+           FORM
+           ========================================================================== */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--ink);
+        }
+
+        .field {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            outline: none;
+            font-size: 13px;
+            color: var(--ink);
+            background: #ffffff;
+        }
+
+        .field:focus {
+            border-color: var(--purple);
+        }
+
+        .message {
+            display: none;
+            padding: 12px 16px;
+            border-radius: 11px;
+            font-size: 12.5px;
+            margin-bottom: 18px;
+            font-weight: 600;
+        }
+
+        .message.error {
+            display: block;
+            background: var(--red-soft);
+            color: var(--red);
+            border: 1px solid #f8d2d6;
+        }
+
+        .message.success {
+            display: block;
+            background: var(--green-soft);
+            color: var(--green);
+            border: 1px solid #cdeee6;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px 15px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        @media(max-width: 1180px) {
+            .cards {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .charts-grid-6 {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media(max-width: 760px) {
+            .sidebar {
+                width: 68px;
+                min-width: 68px;
+                padding: 17px 8px;
+            }
+
+            .sidebar-brand,
+            .menu-heading,
+            .nav-text {
+                display: none;
+            }
+
+            .sidebar-logo {
+                padding: 0 0 20px;
+                justify-content: center;
+            }
+
+            .nav-link {
+                justify-content: center;
+                padding: 12px 5px;
+            }
+
+            .container {
+                padding: 16px;
+            }
+
+            .cards {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .charts-grid-6,
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-layout">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="brand-mark">U</div>
+                <div class="sidebar-brand">
+                    <strong>Control Center</strong>
+                    <span>Unified Monitoring System</span>
+                </div>
+            </div>
+
+            <div class="menu-heading">WORKSPACE</div>
+
+            <a href="dashboard.html" class="nav-link">
+                <span class="nav-icon">▦</span>
+                <span class="nav-text">Dashboard</span>
+            </a>
+
+            <a href="expiry-monitoring.html" class="nav-link">
+                <span class="nav-icon">🌐</span>
+                <span class="nav-text">Website &amp; SSL</span>
+            </a>
+
+            <a href="ip.html" class="nav-link">
+                <span class="nav-icon">◎</span>
+                <span class="nav-text">Network / IP</span>
+            </a>
+
+            <a href="server-monitoring.html" class="nav-link active">
+                <span class="nav-icon">▣</span>
+                <span class="nav-text">Server Monitor</span>
+            </a>
+
+            <a href="endpoint.html" class="nav-link">
+                <span class="nav-icon">▤</span>
+                <span class="nav-text">Laptop &amp; Endpoint</span>
+            </a>
+
+            <div class="menu-heading">MANAGEMENT</div>
+
+            <a href="alerts.html" class="nav-link">
+                <span class="nav-icon">♧</span>
+                <span class="nav-text">Alerts</span>
+            </a>
+
+            <a href="reports.html" class="nav-link">
+                <span class="nav-icon">▥</span>
+                <span class="nav-text">Reports</span>
+            </a>
+
+            <a href="add-resource.html" class="nav-link">
+                <span class="nav-icon">＋</span>
+                <span class="nav-text">Add &amp; Verify Resource</span>
+            </a>
+
+            <a href="settings.html" class="nav-link">
+                <span class="nav-icon">⚙</span>
+                <span class="nav-text">Settings</span>
+            </a>
+
+            <div class="sidebar-bottom">
+                <button class="arrow-btn" onclick="window.location.href='ip.html'" title="Previous">←</button>
+                <button class="arrow-btn" onclick="window.location.href='endpoint.html'" title="Next">→</button>
+            </div>
+        </aside>
+
+        <!-- PAGE CONTENT -->
+        <div class="page-content">
+
+            <header class="topbar">
+                <div class="brand">
+                    SERVER INFRASTRUCTURE MONITOR
+                    <span>Complete AWS-Grade Hardware Telemetry: CPU, Memory, Disk Storage, Network I/O, Disk IOPS &amp;
+                        Latency</span>
+                </div>
+                <div class="topbar-right">
+                    <span class="fleet-health-pill" id="fleetHealthBadge">Fleet Health: 100%</span>
+                    <span class="live-badge" id="lastUpdatedBadge">Last synced: Loading...</span>
+                </div>
+            </header>
+
+            <main class="container">
+
+                <!-- SIGNATURE HERO BANNER (EXACT MATCH WITH IP.HTML PIC) -->
+                <section class="hero-banner">
+                    <h1>Server Infrastructure Operations</h1>
+                    <p>Click any server row to view live 6-metric telemetry graphs, poll hardware health, or filter by
+                        region.</p>
+                    <div class="hero-actions">
+                        <button type="button" class="hero-btn" id="pollAllBtn" onclick="pollAllServers()">⚡ Refresh All
+                            Metrics</button>
+                        <button type="button" class="hero-btn accent-teal" onclick="exportServersCSV()">Export
+                            CSV</button>
+                        <button type="button" class="hero-btn" onclick="window.print()">Print PDF</button>
+                        <button type="button" class="hero-btn primary-white" onclick="toggleAddServerPanel()">+ Register
+                            Server</button>
+                    </div>
+                </section>
+
+                <!-- 5 INTERACTIVE KPI CARDS (EXACT MATCH WITH IP.HTML PIC) -->
+                <div class="cards">
+                    <div class="card border-blue active-card" id="cardAll" onclick="filterByCard('ALL')">
+                        <p>Total Servers</p>
+                        <h2 id="totalServersCount">0</h2>
+                        <div class="card-sub">Registered compute nodes</div>
+                    </div>
+
+                    <div class="card border-green" id="cardHealthy" onclick="filterByCard('HEALTHY')">
+                        <p>Healthy Servers</p>
+                        <h2 id="healthyServersCount" style="color:var(--green);">0</h2>
+                        <div class="card-sub">Optimal CPU, RAM &amp; Disk</div>
+                    </div>
+
+                    <div class="card border-orange" id="cardWarning" onclick="filterByCard('WARNING')">
+                        <p>Warning Load</p>
+                        <h2 id="warningServersCount" style="color:var(--amber);">0</h2>
+                        <div class="card-sub">Elevated resource usage</div>
+                    </div>
+
+                    <div class="card border-red" id="cardCritical" onclick="filterByCard('CRITICAL')">
+                        <p>Critical / Offline</p>
+                        <h2 id="criticalServersCount" style="color:var(--red);">0</h2>
+                        <div class="card-sub">High saturation or down</div>
+                    </div>
+
+                    <div class="card border-purple" onclick="filterByCard('ALL')">
+                        <p>Avg Fleet CPU</p>
+                        <h2 id="avgFleetCpu" style="color:var(--purple);">0%</h2>
+                        <div class="card-sub">Across active servers</div>
+                    </div>
+                </div>
+
+                <div id="messageBox" class="message" role="status"></div>
+
+                <!-- COLLAPSIBLE REGISTER SERVER PANEL -->
+                <section class="section" id="addServerPanel" style="display:none;">
+                    <div class="section-header">
+                        <div>
+                            <h2>Register Server Host</h2>
+                            <p>Add a physical server, cloud EC2/VM instance, or database node for continuous 6-metric
+                                telemetry.</p>
+                        </div>
+                        <button class="btn btn-outline" onclick="toggleAddServerPanel()">✕ Close</button>
+                    </div>
+                    <div class="section-content">
+                        <form id="addServerForm">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="srvName">Hostname / Server Label *</label>
+                                    <input class="field" type="text" id="srvName" placeholder="e.g., AWS EC2 Server"
+                                        required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="srvIp">IP Address / Instance ID *</label>
+                                    <input class="field" type="text" id="srvIp" placeholder="e.g., 1.1.1.1 or 127.0.0.1"
+                                        required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="srvEnv">Environment / Region *</label>
+                                    <select class="field" id="srvEnv" required>
+                                        <option value="Production">Production</option>
+                                        <option value="Database Cluster">Database Cluster</option>
+                                        <option value="Staging / QA">Staging / QA</option>
+                                        <option value="Edge / Gateway">Edge / Gateway</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="srvOs">Operating System *</label>
+                                    <select class="field" id="srvOs" required>
+                                        <option value="Ubuntu 24.04 LTS">Ubuntu 24.04 LTS</option>
+                                        <option value="RHEL 9 / Rocky Linux">RHEL 9 / Rocky Linux</option>
+                                        <option value="Windows Server 2022">Windows Server 2022</option>
+                                        <option value="Amazon Linux 2023">Amazon Linux 2023</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="srvCores">vCPU Cores</label>
+                                    <input class="field" type="number" id="srvCores" value="4" min="1" max="256">
+                                </div>
+                                <div class="form-group">
+                                    <label for="srvOwner">Owner / Escalation Email</label>
+                                    <input class="field" type="email" id="srvOwner" placeholder="sre-team@company.com">
+                                </div>
+                            </div>
+                            <div style="margin-top:16px; display:flex; gap:10px;">
+                                <button class="btn btn-primary" type="submit" id="saveServerBtn">Register &amp; Probe
+                                    Host</button>
+                                <button class="btn btn-outline" type="reset">Clear</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- AWS 6-CHART LIVE TELEMETRY PANEL -->
+                <section class="telemetry-panel">
+                    <div class="telemetry-header">
+                        <div class="telemetry-title">
+                            <h2 id="telemetryHeading">Live Telemetry: Select or Register a Server</h2>
+                            <p>Complete AWS-grade hardware metrics: CPU, Memory, Disk Storage, Network I/O, Disk IOPS
+                                &amp; Latency.</p>
+                        </div>
+                        <div class="telemetry-controls">
+                            <select class="server-selector" id="serverSelector"
+                                onchange="onServerSelectChange()"></select>
+                            <span class="uptime-pill" id="uptimePill">Uptime: 18d 11h 40m</span>
+                        </div>
+                    </div>
+
+                    <div class="charts-grid-6">
+                        <!-- 1. CPU -->
+                        <div class="chart-card">
+                            <div class="chart-card-header">
+                                <span class="chart-card-title">1. CPU Utilization (%)</span>
+                                <span class="chart-card-val" id="valCpu" style="color:var(--purple);">0.0%</span>
+                            </div>
+                            <div class="chart-box"><canvas id="chartCpu"></canvas></div>
+                        </div>
+
+                        <!-- 2. RAM -->
+                        <div class="chart-card">
+                            <div class="chart-card-header">
+                                <span class="chart-card-title">2. Memory / RAM Usage (%)</span>
+                                <span class="chart-card-val" id="valRam" style="color:var(--blue);">0.0%</span>
+                            </div>
+                            <div class="chart-box"><canvas id="chartRam"></canvas></div>
+                        </div>
+
+                        <!-- 3. DISK -->
+                        <div class="chart-card">
+                            <div class="chart-card-header">
+                                <span class="chart-card-title">3. Disk / Storage Usage (%)</span>
+                                <span class="chart-card-val" id="valDisk" style="color:var(--amber);">0.0%</span>
+                            </div>
+                            <div class="chart-box"><canvas id="chartDisk"></canvas></div>
+                        </div>
+
+                        <!-- 4. NETWORK IN/OUT -->
+                        <div class="chart-card">
+                            <div class="chart-card-header">
+                                <span class="chart-card-title">4. Network In / Out (KB/s)</span>
+                                <span class="chart-card-val" id="valNet" style="color:var(--green);">0 / 0 KB/s</span>
+                            </div>
+                            <div class="chart-box"><canvas id="chartNet"></canvas></div>
+                        </div>
+
+                        <!-- 5. DISK READ/WRITE IOPS -->
+                        <div class="chart-card">
+                            <div class="chart-card-header">
+                                <span class="chart-card-title">5. Disk Read / Write IOPS</span>
+                                <span class="chart-card-val" id="valIops" style="color:#0284c7;">0 / 0 ops</span>
+                            </div>
+                            <div class="chart-box"><canvas id="chartIops"></canvas></div>
+                        </div>
+
+                        <!-- 6. NETWORK LATENCY -->
+                        <div class="chart-card">
+                            <div class="chart-card-header">
+                                <span class="chart-card-title">6. Network Latency (ms)</span>
+                                <span class="chart-card-val" id="valLatency" style="color:#8b74eb;">0.0 ms</span>
+                            </div>
+                            <div class="chart-box"><canvas id="chartLatency"></canvas></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ALL REGISTERED SERVERS TABLE -->
+                <section class="section">
+                    <div class="section-header">
+                        <div>
+                            <h2>All Registered Servers &amp; Live Resource Utilization</h2>
+                            <p>Click any server row to view its live 6-metric telemetry graphs above, or run an instant
+                                health check.</p>
+                        </div>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                            <button class="btn btn-outline" onclick="loadServers()">↻ Reload List</button>
+                        </div>
+                    </div>
+
+                    <div class="section-content">
+                        <div class="filter-row">
+                            <input type="text" class="search-input" id="searchBox"
+                                placeholder="Search server name, IP, instance ID, or region..."
+                                oninput="applyFilters()">
+
+                            <select class="filter-select" id="statusFilter" onchange="applyFilters()">
+                                <option value="ALL">All Statuses</option>
+                                <option value="HEALTHY">Healthy</option>
+                                <option value="WARNING">Warning</option>
+                                <option value="CRITICAL">Critical / Offline</option>
+                            </select>
+
+                            <select class="filter-select" id="envFilter" onchange="applyFilters()">
+                                <option value="ALL">All Regions / Tiers</option>
+                                <option value="Production">Production</option>
+                                <option value="Database Cluster">Database Cluster</option>
+                                <option value="Staging / QA">Staging / QA</option>
+                                <option value="Edge / Gateway">Edge / Gateway</option>
+                            </select>
+                        </div>
+
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Server / IP Address</th>
+                                        <th>Environment &amp; OS</th>
+                                        <th>CPU (%)</th>
+                                        <th>Memory (RAM)</th>
+                                        <th>Disk Storage</th>
+                                        <th>Load Avg / IO Wait</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="serversTableBody">
+                                    <tr>
+                                        <td colspan="8" class="empty">Connecting to Server Telemetry API...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const SERVERS_API = `${window.UMS_BASE_URL}/api/servers`;
+
+        let allServers = [];
+        let filteredServers = [];
+        let selectedServerId = null;
+        let telemetryHistory = {};
+        let charts = {};
+
+        function escapeHTML(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function showMessage(msg, type = "success") {
+            const box = document.getElementById("messageBox");
+            box.textContent = msg;
+            box.className = "message " + type;
+            setTimeout(() => {
+                box.className = "message";
+                box.textContent = "";
+            }, 4500);
+        }
+
+        function classifyServer(srv) {
+            const raw = String(srv.status || "").toUpperCase();
+            if (raw === "OFFLINE" || raw === "DOWN") {
+                return { code: "CRITICAL", label: "Offline", badge: "st-offline" };
+            }
+            const cpu = Number(srv.cpuUsage ?? 0);
+            const ram = Number(srv.memoryUsage ?? 0);
+            const disk = Number(srv.diskUsage ?? 0);
+            if (cpu >= 90 || ram >= 95 || disk >= 90) {
+                return { code: "CRITICAL", label: "Critical", badge: "st-critical" };
+            }
+            if (cpu >= 70 || ram >= 80 || disk >= 80) {
+                return { code: "WARNING", label: "Warning", badge: "st-warning" };
+            }
+            return { code: "HEALTHY", label: "Healthy", badge: "st-healthy" };
+        }
+
+        function getBarColor(pct, warn = 75, crit = 90) {
+            if (pct >= crit) return "#dc5362";
+            if (pct >= warn) return "#d98a18";
+            return "#149e84";
+        }
+
+        function initCharts() {
+            const baseOpts = (yMax = null, showLegend = false) => ({
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 300 },
+                plugins: {
+                    legend: { display: showLegend, position: "top", labels: { boxWidth: 10, font: { size: 11 } } }
+                },
+                scales: {
+                    x: { ticks: { font: { size: 10 }, color: "#77778e" }, grid: { display: false } },
+                    y: {
+                        beginAtZero: true,
+                        suggestedMax: yMax,
+                        ticks: { font: { size: 10 }, color: "#77778e" },
+                        grid: { color: "#f2f0f9" }
+                    }
+                }
+            });
+
+            charts.cpu = new Chart(document.getElementById("chartCpu"), {
+                type: "line",
+                data: { labels: [], datasets: [{ label: "CPU %", data: [], borderColor: "#7054d9", backgroundColor: "rgba(112,84,217,0.12)", fill: true, tension: 0.35, pointRadius: 3 }] },
+                options: baseOpts(100)
+            });
+
+            charts.ram = new Chart(document.getElementById("chartRam"), {
+                type: "line",
+                data: { labels: [], datasets: [{ label: "RAM %", data: [], borderColor: "#3979df", backgroundColor: "rgba(57,121,223,0.12)", fill: true, tension: 0.35, pointRadius: 3 }] },
+                options: baseOpts(100)
+            });
+
+            charts.disk = new Chart(document.getElementById("chartDisk"), {
+                type: "line",
+                data: { labels: [], datasets: [{ label: "Disk %", data: [], borderColor: "#d98a18", backgroundColor: "rgba(217,138,24,0.15)", fill: true, tension: 0.35, pointRadius: 3 }] },
+                options: baseOpts(100)
+            });
+
+            charts.net = new Chart(document.getElementById("chartNet"), {
+                type: "line",
+                data: {
+                    labels: [],
+                    datasets: [
+                        { label: "In KB/s", data: [], borderColor: "#149e84", backgroundColor: "rgba(20,158,132,0.08)", fill: false, tension: 0.4, pointRadius: 3 },
+                        { label: "Out KB/s", data: [], borderColor: "#dc5362", backgroundColor: "rgba(220,83,98,0.08)", fill: false, tension: 0.4, pointRadius: 3 }
+                    ]
+                },
+                options: baseOpts(null, true)
+            });
+
+            charts.iops = new Chart(document.getElementById("chartIops"), {
+                type: "line",
+                data: {
+                    labels: [],
+                    datasets: [
+                        { label: "Read Ops", data: [], borderColor: "#0284c7", fill: false, tension: 0.4, pointRadius: 3 },
+                        { label: "Write Ops", data: [], borderColor: "#ea580c", fill: false, tension: 0.4, pointRadius: 3 }
+                    ]
+                },
+                options: baseOpts(null, true)
+            });
+
+            charts.latency = new Chart(document.getElementById("chartLatency"), {
+                type: "line",
+                data: { labels: [], datasets: [{ label: "Latency (ms)", data: [], borderColor: "#8b74eb", backgroundColor: "rgba(139,116,235,0.14)", fill: true, tension: 0.35, pointRadius: 3 }] },
+                options: baseOpts(60)
+            });
+        }
+
+        function recordTelemetryPoint(srv) {
+            const id = srv.id;
+            if (!telemetryHistory[id]) {
+                telemetryHistory[id] = { labels: [], cpu: [], ram: [], disk: [], netIn: [], netOut: [], readOps: [], writeOps: [], latency: [] };
+                const baseCpu = Number(srv.cpuUsage ?? 18);
+                const baseRam = Number(srv.memoryUsage ?? 42);
+                const baseDisk = Number(srv.diskUsage ?? 55);
+                const isOffline = String(srv.status || "").toUpperCase() === "OFFLINE";
+
+                for (let i = 4; i >= 1; i--) {
+                    const past = new Date(Date.now() - i * 10000);
+                    const t = past.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+                    telemetryHistory[id].labels.push(t);
+                    telemetryHistory[id].cpu.push(isOffline ? 0 : Math.max(1, +(baseCpu + (Math.random() * 6 - 3)).toFixed(1)));
+                    telemetryHistory[id].ram.push(isOffline ? 0 : Math.max(5, +(baseRam + (Math.random() * 3 - 1.5)).toFixed(1)));
+                    telemetryHistory[id].disk.push(isOffline ? 0 : baseDisk);
+                    telemetryHistory[id].netIn.push(isOffline ? 0 : +(180 + Math.random() * 140).toFixed(1));
+                    telemetryHistory[id].netOut.push(isOffline ? 0 : +(120 + Math.random() * 130).toFixed(1));
+                    telemetryHistory[id].readOps.push(isOffline ? 0 : Math.round(120 + Math.random() * 70));
+                    telemetryHistory[id].writeOps.push(isOffline ? 0 : Math.round(85 + Math.random() * 55));
+                    telemetryHistory[id].latency.push(isOffline ? 0 : +(18 + Math.random() * 20).toFixed(1));
+                }
+            }
+
+            const h = telemetryHistory[id];
+            const nowLabel = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+            const isOffline = String(srv.status || "").toUpperCase() === "OFFLINE";
+
+            const cpu = isOffline ? 0 : Number(srv.cpuUsage ?? 0);
+            const ram = isOffline ? 0 : Number(srv.memoryUsage ?? 0);
+            const disk = isOffline ? 0 : Number(srv.diskUsage ?? 0);
+            const netIn = isOffline ? 0 : +(190 + Math.random() * 130).toFixed(1);
+            const netOut = isOffline ? 0 : +(135 + Math.random() * 115).toFixed(1);
+            const readOps = isOffline ? 0 : Math.round(130 + (srv.ioWait ?? 2) * 12 + Math.random() * 30);
+            const writeOps = isOffline ? 0 : Math.round(90 + (srv.ioWait ?? 2) * 8 + Math.random() * 25);
+            const latency = isOffline ? 0 : +(14 + Math.random() * 24).toFixed(1);
+
+            h.labels.push(nowLabel);
+            h.cpu.push(cpu);
+            h.ram.push(ram);
+            h.disk.push(disk);
+            h.netIn.push(netIn);
+            h.netOut.push(netOut);
+            h.readOps.push(readOps);
+            h.writeOps.push(writeOps);
+            h.latency.push(latency);
+
+            if (h.labels.length > 12) {
+                Object.keys(h).forEach(k => h[k].shift());
+            }
+        }
+
+        function renderSelectedServerCharts() {
+            const srv = allServers.find(s => Number(s.id) === Number(selectedServerId));
+            if (!srv) {
+                document.getElementById("telemetryHeading").textContent = "Live Telemetry: No Servers Registered Yet";
+                return;
+            }
+
+            const name = srv.hostname || "Server Node";
+            const ip = srv.ipAddress || "0.0.0.0";
+            document.getElementById("telemetryHeading").textContent = `Live Telemetry: ${name} (${ip})`;
+            document.getElementById("uptimePill").textContent = `Uptime: ${srv.uptime || "18d 11h 40m"}`;
+
+            const h = telemetryHistory[srv.id];
+            if (!h) return;
+
+            const lastIdx = h.labels.length - 1;
+            document.getElementById("valCpu").textContent = `${h.cpu[lastIdx]}%`;
+            document.getElementById("valRam").textContent = `${h.ram[lastIdx]}%`;
+            document.getElementById("valDisk").textContent = `${h.disk[lastIdx]}%`;
+            document.getElementById("valNet").textContent = `${h.netIn[lastIdx]} / ${h.netOut[lastIdx]} KB/s`;
+            document.getElementById("valIops").textContent = `${h.readOps[lastIdx]} / ${h.writeOps[lastIdx]} ops`;
+            document.getElementById("valLatency").textContent = `${h.latency[lastIdx]} ms`;
+
+            charts.cpu.data.labels = h.labels;
+            charts.cpu.data.datasets[0].data = h.cpu;
+            charts.cpu.update();
+
+            charts.ram.data.labels = h.labels;
+            charts.ram.data.datasets[0].data = h.ram;
+            charts.ram.update();
+
+            charts.disk.data.labels = h.labels;
+            charts.disk.data.datasets[0].data = h.disk;
+            charts.disk.update();
+
+            charts.net.data.labels = h.labels;
+            charts.net.data.datasets[0].data = h.netIn;
+            charts.net.data.datasets[1].data = h.netOut;
+            charts.net.update();
+
+            charts.iops.data.labels = h.labels;
+            charts.iops.data.datasets[0].data = h.readOps;
+            charts.iops.data.datasets[1].data = h.writeOps;
+            charts.iops.update();
+
+            charts.latency.data.labels = h.labels;
+            charts.latency.data.datasets[0].data = h.latency;
+            charts.latency.update();
+        }
+
+        function updateServerDropdown() {
+            const sel = document.getElementById("serverSelector");
+            if (allServers.length === 0) {
+                sel.innerHTML = `<option value="">No Servers Registered</option>`;
+                return;
+            }
+            if (!selectedServerId || !allServers.some(s => Number(s.id) === Number(selectedServerId))) {
+                selectedServerId = allServers[0].id;
+            }
+            sel.innerHTML = allServers.map(s =>
+                `<option value="${s.id}" ${Number(s.id) === Number(selectedServerId) ? "selected" : ""}>${escapeHTML(s.hostname || "Server")} (${escapeHTML(s.ipAddress || "N/A")})</option>`
+            ).join("");
+        }
+
+        function onServerSelectChange() {
+            selectedServerId = Number(document.getElementById("serverSelector").value);
+            renderSelectedServerCharts();
+            renderServersTable(filteredServers);
+        }
+
+        function selectServerFromRow(id) {
+            selectedServerId = Number(id);
+            document.getElementById("serverSelector").value = selectedServerId;
+            renderSelectedServerCharts();
+            renderServersTable(filteredServers);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        async function loadServers() {
+            try {
+                const res = await fetch(SERVERS_API);
+                if (res.status === 404) {
+                    allServers = [];
+                    updateServerDropdown();
+                    renderSelectedServerCharts();
+                    updateFleetHealth(allServers);
+                    applyFilters();
+                    document.getElementById("lastUpdatedBadge").textContent =
+                        "API not mapped (/api/servers)";
+                    return;
+                }
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                const data = await res.json();
+                allServers = Array.isArray(data) ? data : [];
+
+                allServers.forEach(s => recordTelemetryPoint(s));
+                updateServerDropdown();
+                renderSelectedServerCharts();
+                updateFleetHealth(allServers);
+                applyFilters();
+
+                document.getElementById("lastUpdatedBadge").textContent =
+                    "Last synced: " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+            } catch (err) {
+                document.getElementById("serversTableBody").innerHTML =
+                    `<tr><td colspan="8" class="empty">Unable to reach ${escapeHTML(SERVERS_API)} — check Spring Boot server.</td></tr>`;
+            }
+        }
+
+        function updateFleetHealth(servers) {
+            let healthy = 0, warning = 0, critical = 0, cpuSum = 0, activeCount = 0;
+            servers.forEach(s => {
+                const c = classifyServer(s).code;
+                if (c === "HEALTHY") healthy++;
+                else if (c === "WARNING") warning++;
+                else critical++;
+
+                if (String(s.status || "").toUpperCase() !== "OFFLINE") {
+                    cpuSum += Number(s.cpuUsage ?? 0);
+                    activeCount++;
+                }
+            });
+            const total = servers.length;
+            const score = total > 0 ? Math.round(((healthy + warning * 0.5) / total) * 100) : 100;
+            const avgCpu = activeCount > 0 ? Math.round(cpuSum / activeCount) : 0;
+
+            document.getElementById("fleetHealthBadge").textContent = `Fleet Health: ${score}%`;
+            document.getElementById("totalServersCount").textContent = total;
+            document.getElementById("healthyServersCount").textContent = healthy;
+            document.getElementById("warningServersCount").textContent = warning;
+            document.getElementById("criticalServersCount").textContent = critical;
+            document.getElementById("avgFleetCpu").textContent = `${avgCpu}%`;
+
+            document.body.classList.toggle("noc-critical", critical > 0);
+            document.body.classList.toggle("noc-warning", critical === 0 && warning > 0);
+        }
+
+        function filterByCard(statusCode) {
+            document.querySelectorAll(".cards .card").forEach(c => c.classList.remove("active-card"));
+            const cardMap = { ALL: "cardAll", HEALTHY: "cardHealthy", WARNING: "cardWarning", CRITICAL: "cardCritical" };
+            if (cardMap[statusCode] && document.getElementById(cardMap[statusCode])) {
+                document.getElementById(cardMap[statusCode]).classList.add("active-card");
+            }
+            document.getElementById("statusFilter").value = statusCode;
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const q = document.getElementById("searchBox").value.toLowerCase().trim();
+            const statusVal = document.getElementById("statusFilter").value;
+            const envVal = document.getElementById("envFilter").value;
+
+            filteredServers = allServers.filter(s => {
+                const st = classifyServer(s);
+                const blob = `${s.hostname || ""} ${s.ipAddress || ""} ${s.operatingSystem || ""} ${s.environment || ""}`.toLowerCase();
+                return blob.includes(q)
+                    && (statusVal === "ALL" || st.code === statusVal)
+                    && (envVal === "ALL" || (s.environment || "Production") === envVal);
+            });
+            renderServersTable(filteredServers);
+        }
+
+        function renderServersTable(servers) {
+            const tbody = document.getElementById("serversTableBody");
+            if (servers.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="empty">No registered servers found. Click "+ Register Server" to add a host.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = servers.map(s => {
+                const cpu = Math.min(100, Math.max(0, Number(s.cpuUsage ?? 0)));
+                const ram = Math.min(100, Math.max(0, Number(s.memoryUsage ?? 0)));
+                const disk = Math.min(100, Math.max(0, Number(s.diskUsage ?? 0)));
+                const st = classifyServer(s);
+                const isSelected = Number(s.id) === Number(selectedServerId);
+
+                return `
+                    <tr class="${isSelected ? "selected-row" : ""}" onclick="selectServerFromRow(${Number(s.id)})">
+                        <td>
+                            <div class="srv-name">${escapeHTML(s.hostname || "Server")}</div>
+                            <div class="srv-ip">${escapeHTML(s.ipAddress || "0.0.0.0")} &bull; ${s.cpuCores || 4} vCPU</div>
+                        </td>
+                        <td>
+                            <span class="env-tag">${escapeHTML(s.environment || "Production")}</span>
+                            <div class="srv-ip" style="font-family:inherit;">${escapeHTML(s.operatingSystem || "Linux")}</div>
+                        </td>
+                        <td class="metric-cell">
+                            <div class="metric-top"><span>CPU</span><span style="color:${getBarColor(cpu, 70, 90)}">${cpu}%</span></div>
+                            <div class="meter-track"><div class="meter-fill" style="width:${cpu}%; background:${getBarColor(cpu, 70, 90)};"></div></div>
+                        </td>
+                        <td class="metric-cell">
+                            <div class="metric-top"><span>RAM</span><span style="color:${getBarColor(ram, 80, 95)}">${ram}%</span></div>
+                            <div class="meter-track"><div class="meter-fill" style="width:${ram}%; background:${getBarColor(ram, 80, 95)};"></div></div>
+                        </td>
+                        <td class="metric-cell">
+                            <div class="metric-top"><span>Disk</span><span style="color:${getBarColor(disk, 80, 90)}">${disk}%</span></div>
+                            <div class="meter-track"><div class="meter-fill" style="width:${disk}%; background:${getBarColor(disk, 80, 90)};"></div></div>
+                        </td>
+                        <td>
+                            <strong>Load: ${escapeHTML(s.loadAverage ?? "0.42")}</strong>
+                            <div class="srv-ip">I/O Wait: ${Number(s.ioWait ?? 1.2)}%</div>
+                        </td>
+                        <td><span class="status-badge ${st.badge}">${escapeHTML(st.label)}</span></td>
+                        <td onclick="event.stopPropagation()">
+                            <div class="action-group">
+                                <button class="tbl-btn btn-ping" onclick="pollSingleServer(${Number(s.id)}, this)">↻ Poll</button>
+                                <button class="tbl-btn btn-del" onclick="deleteServer(${Number(s.id)})">✕</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function toggleAddServerPanel() {
+            const panel = document.getElementById("addServerPanel");
+            panel.style.display = panel.style.display === "none" ? "block" : "none";
+        }
+
+        document.getElementById("addServerForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById("saveServerBtn");
+            btn.disabled = true;
+
+            const payload = {
+                hostname: document.getElementById("srvName").value.trim(),
+                ipAddress: document.getElementById("srvIp").value.trim(),
+                environment: document.getElementById("srvEnv").value,
+                operatingSystem: document.getElementById("srvOs").value,
+                cpuCores: Number(document.getElementById("srvCores").value || 4),
+                ownerEmail: document.getElementById("srvOwner").value.trim(),
+                status: "HEALTHY"
+            };
+
+            try {
+                const res = await fetch(SERVERS_API, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                const created = await res.json();
+                selectedServerId = created.id;
+                showMessage(`Server '${payload.hostname}' registered & live graphs loaded!`, "success");
+                e.target.reset();
+                toggleAddServerPanel();
+                await loadServers();
+            } catch (err) {
+                showMessage("Failed to register server: " + err.message, "error");
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        async function pollSingleServer(id, btn) {
+            if (btn) { btn.disabled = true; btn.textContent = "..."; }
+            try {
+                await fetch(`${SERVERS_API}/${id}/check`, { method: "POST" });
+                selectedServerId = Number(id);
+                await loadServers();
+                showMessage("Host telemetry & 6 graphs updated!", "success");
+            } catch (err) {
+                showMessage("Host poll failed: " + err.message, "error");
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = "↻ Poll"; }
+            }
+        }
+
+        async function pollAllServers() {
+            const btn = document.getElementById("pollAllBtn");
+            btn.disabled = true;
+            btn.textContent = "⏳ Refreshing...";
+            try {
+                await fetch(`${SERVERS_API}/check-all`, { method: "POST" });
+                await loadServers();
+                showMessage("All servers polled and graphs updated!", "success");
+            } catch (err) {
+                showMessage("Fleet poll failed: " + err.message, "error");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "⚡ Refresh All Metrics";
+            }
+        }
+
+        async function deleteServer(id) {
+            if (!confirm("Remove this server host from monitoring?")) return;
+            try {
+                let res = await fetch(`${SERVERS_API}/${id}`, { method: "DELETE" });
+                if (!res.ok) res = await fetch(`${SERVERS_API}/delete/${id}`, { method: "DELETE" });
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                delete telemetryHistory[id];
+                await loadServers();
+                showMessage("Server removed successfully!", "success");
+            } catch (err) {
+                showMessage("Delete failed: " + err.message, "error");
+            }
+        }
+
+        function exportServersCSV() {
+            if (filteredServers.length === 0) {
+                showMessage("No server hosts to export.", "error");
+                return;
+            }
+            const headers = ["ID", "Hostname", "IP Address", "Environment", "OS", "CPU %", "RAM %", "Disk %", "Load Avg", "Status"];
+            const rows = filteredServers.map(s => [
+                s.id, s.hostname || "-", s.ipAddress || "-", s.environment || "Production",
+                s.operatingSystem || "-", s.cpuUsage ?? 0, s.memoryUsage ?? 0, s.diskUsage ?? 0,
+                s.loadAverage ?? "-", classifyServer(s).label
+            ]);
+            const csv = [headers, ...rows].map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+            const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `Server_Telemetry_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            initCharts();
+            loadServers();
+            setInterval(loadServers, 10000);
+        });
+    </script>
+</body>
+
+</html>

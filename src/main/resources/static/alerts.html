@@ -1,0 +1,2211 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Incident Command Center | Unified Monitoring System</title>
+    <link rel="icon" href="data:,">
+    <script src="js/auth-fetch.js"></script>
+
+    <style>
+        :root {
+            --navy-dark: #070b14;
+            --purple: #7c3aed;
+            --cyan: #06b6d4;
+            --bg-page: #f1f5f9;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --crit: #ef4444;
+            --crit-bg: #fef2f2;
+            --crit-border: #fecaca;
+            --warn: #f59e0b;
+            --warn-bg: #fffbeb;
+            --warn-border: #fde68a;
+            --info: #3b82f6;
+            --info-bg: #eff6ff;
+            --info-border: #bfdbfe;
+            --ok: #10b981;
+            --ok-bg: #ecfdf5;
+            --ok-border: #a7f3d0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        }
+
+        body {
+            background: var(--bg-page);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding-bottom: 48px;
+        }
+
+        @keyframes pulseBlink {
+
+            0%,
+            100% {
+                opacity: 1;
+                box-shadow: 0 0 10px var(--ok);
+            }
+
+            50% {
+                opacity: 0.3;
+                box-shadow: none;
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes modalPop {
+            from {
+                opacity: 0;
+                transform: scale(0.97) translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        /* TOP ENTERPRISE COMMAND BAR */
+        .command-topbar {
+            background: linear-gradient(135deg, var(--navy-dark) 0%, #111827 60%, #1e1b4b 100%);
+            color: #ffffff;
+            padding: 20px 32px 66px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .topbar-inner {
+            max-width: 1380px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .title-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-badge {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--purple), var(--cyan));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 800;
+            color: #ffffff;
+            box-shadow: 0 8px 20px rgba(124, 58, 237, 0.4);
+            flex-shrink: 0;
+        }
+
+        .title-group h1 {
+            font-size: 22px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #6ee7b7;
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+
+        .live-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--ok);
+            animation: pulseBlink 1.5s infinite;
+        }
+
+        .subtitle {
+            font-size: 12.5px;
+            color: #94a3b8;
+            margin-top: 3px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            border: none;
+            padding: 8.5px 14px;
+            border-radius: 9px;
+            cursor: pointer;
+            font-size: 12.5px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .glass-btn {
+            background: rgba(255, 255, 255, 0.08);
+            color: #f8fafc;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .glass-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        .glass-btn.active-toggle {
+            background: rgba(6, 182, 212, 0.2);
+            border-color: rgba(6, 182, 212, 0.55);
+            color: #67e8f9;
+        }
+
+        .cmd-trigger-btn {
+            background: rgba(56, 189, 248, 0.14);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.4);
+        }
+
+        .cmd-trigger-btn:hover {
+            background: rgba(56, 189, 248, 0.25);
+        }
+
+        .cmd-trigger-btn kbd {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(125, 211, 252, 0.35);
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: 11px;
+            font-family: monospace;
+            color: #e0f2fe;
+        }
+
+        .csv-btn {
+            background: rgba(16, 185, 129, 0.18);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+
+        .csv-btn:hover {
+            background: rgba(16, 185, 129, 0.28);
+        }
+
+        .refresh-btn {
+            background: linear-gradient(135deg, var(--purple), #4f46e5);
+            color: #ffffff;
+            box-shadow: 0 4px 14px rgba(124, 58, 237, 0.4);
+        }
+
+        .refresh-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        /* MAIN CONTAINER */
+        .container {
+            max-width: 1380px;
+            margin: -42px auto 0;
+            padding: 0 24px;
+        }
+
+        /* KPI CARDS */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .kpi-card {
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            border-radius: 14px;
+            padding: 18px 20px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .kpi-card.active-kpi {
+            border-color: var(--purple);
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.14);
+        }
+
+        .kpi-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .kpi-top span {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .kpi-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .kpi-card h2 {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .kpi-sub {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+
+        /* AI CO-PILOT BAR */
+        .ai-copilot-bar {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            border: 1px solid rgba(124, 58, 237, 0.35);
+            border-radius: 14px;
+            padding: 14px 18px;
+            margin-bottom: 18px;
+            color: #ffffff;
+            box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+        }
+
+        .ai-input-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .ai-badge {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #38bdf8;
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            padding: 6px 10px;
+            border-radius: 8px;
+            white-space: nowrap;
+        }
+
+        .ai-prompt-input {
+            flex: 1;
+            min-width: 220px;
+            padding: 9px 13px;
+            border-radius: 9px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .ai-prompt-input::placeholder {
+            color: #94a3b8;
+        }
+
+        .ai-prompt-input:focus {
+            border-color: #38bdf8;
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .ai-ask-btn {
+            background: linear-gradient(135deg, var(--cyan), var(--purple));
+            color: #ffffff;
+            border: none;
+            padding: 9px 16px;
+            border-radius: 9px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .ai-ask-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .ai-response-box {
+            display: none;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+            font-size: 13px;
+            line-height: 1.6;
+            color: #e2e8f0;
+            max-height: 260px;
+            overflow-y: auto;
+        }
+
+        /* FEED PANEL */
+        .feed-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px 24px;
+            box-shadow: 0 8px 26px rgba(15, 23, 42, 0.04);
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #f1f5f9;
+            margin-bottom: 14px;
+        }
+
+        .quick-tabs {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 10px;
+            flex-wrap: wrap;
+        }
+
+        .q-tab {
+            border: none;
+            background: transparent;
+            padding: 7px 12px;
+            border-radius: 7px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .q-tab.active {
+            background: #ffffff;
+            color: var(--purple);
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.07);
+        }
+
+        .search-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-box input {
+            padding: 8.5px 12px 8.5px 32px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 9px;
+            font-size: 13px;
+            background: #f8fafc;
+            min-width: 240px;
+            outline: none;
+        }
+
+        .search-box input:focus {
+            background: #ffffff;
+            border-color: var(--purple);
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .mode-btn {
+            background: #f8fafc;
+            color: #334155;
+            border: 1.5px solid #e2e8f0;
+            padding: 8.5px 12px;
+            border-radius: 9px;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .mode-btn.active {
+            background: #f5f3ff;
+            border-color: var(--purple);
+            color: var(--purple);
+        }
+
+        .ack-all-btn {
+            background: #0f172a;
+            color: #ffffff;
+            border: none;
+            padding: 9px 14px;
+            border-radius: 9px;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .ack-all-btn:hover {
+            background: var(--purple);
+        }
+
+        .ack-all-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .meta-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+        }
+
+        .kbd-hint kbd {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            padding: 1px 5px;
+            font-size: 11px;
+            font-family: monospace;
+            color: #334155;
+        }
+
+        /* INCIDENT CARDS */
+        .incident-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .incident-card {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: center;
+            gap: 15px;
+            padding: 15px 18px;
+            background: #ffffff;
+            border: 1.5px solid #e2e8f0;
+            border-left-width: 5px;
+            border-radius: 12px;
+            transition: all 0.18s ease;
+            cursor: pointer;
+            animation: slideUp 0.22s ease;
+        }
+
+        .incident-card:hover {
+            background: #f8fafc;
+            transform: translateX(2px);
+        }
+
+        .incident-card.kbd-selected {
+            outline: 2px solid var(--purple);
+            background: #faf5ff;
+        }
+
+        .incident-card.sev-critical {
+            border-left-color: var(--crit);
+        }
+
+        .incident-card.sev-warning {
+            border-left-color: var(--warn);
+        }
+
+        .incident-card.sev-info {
+            border-left-color: var(--info);
+        }
+
+        .incident-card.is-ack {
+            opacity: 0.78;
+            background: #fafbfc;
+        }
+
+        .sev-indicator {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+
+        .sev-critical .sev-indicator {
+            background: var(--crit-bg);
+            color: var(--crit);
+            border: 1px solid var(--crit-border);
+        }
+
+        .sev-warning .sev-indicator {
+            background: var(--warn-bg);
+            color: #b45309;
+            border: 1px solid var(--warn-border);
+        }
+
+        .sev-info .sev-indicator {
+            background: var(--info-bg);
+            color: #1d4ed8;
+            border: 1px solid var(--info-border);
+        }
+
+        .incident-top-tags {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+            margin-bottom: 5px;
+        }
+
+        .id-chip {
+            font-family: monospace;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #475569;
+            background: #f1f5f9;
+            padding: 2px 7px;
+            border-radius: 5px;
+        }
+
+        .resource-tag {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .type-tag {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--purple);
+            background: #f5f3ff;
+            border: 1px solid #ddd6fe;
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+
+        .flapping-tag {
+            font-size: 10.5px;
+            font-weight: 800;
+            color: #9a3412;
+            background: #ffedd5;
+            border: 1px solid #fdba74;
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+
+        .escalated-tag {
+            font-size: 10.5px;
+            font-weight: 800;
+            color: #ffffff;
+            background: #dc2626;
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+
+        .group-count-badge {
+            font-size: 11px;
+            font-weight: 700;
+            background: #0f172a;
+            color: #38bdf8;
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+
+        .sla-pill {
+            font-family: monospace;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+
+        .sla-ok {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .sla-breach {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+        }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-critical {
+            background: var(--crit-bg);
+            color: #b91c1c;
+            border: 1px solid var(--crit-border);
+        }
+
+        .badge-warning {
+            background: var(--warn-bg);
+            color: #92400e;
+            border: 1px solid var(--warn-border);
+        }
+
+        .badge-info {
+            background: var(--info-bg);
+            color: #1d4ed8;
+            border: 1px solid var(--info-border);
+        }
+
+        .badge-resolved {
+            background: var(--ok-bg);
+            color: #065f46;
+            border: 1px solid var(--ok-border);
+        }
+
+        .incident-msg {
+            font-size: 13.5px;
+            color: #334155;
+            line-height: 1.45;
+        }
+
+        .incident-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ack-btn {
+            background: linear-gradient(135deg, var(--purple), #4f46e5);
+            color: #ffffff;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .ack-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 46px 20px;
+            color: var(--text-muted);
+            background: #f8fafc;
+            border: 1.5px dashed #cbd5e1;
+            border-radius: 12px;
+        }
+
+        /* SLIDE-OVER DIAGNOSTIC DRAWER */
+        .drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(7, 11, 20, 0.55);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            display: none;
+            justify-content: flex-end;
+        }
+
+        .drawer-panel {
+            width: 100%;
+            max-width: 480px;
+            background: #ffffff;
+            height: 100%;
+            padding: 26px;
+            box-shadow: -12px 0 36px rgba(0, 0, 0, 0.22);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow-y: auto;
+        }
+
+        .drawer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #e2e8f0;
+            margin-bottom: 18px;
+        }
+
+        .close-drawer {
+            background: #f1f5f9;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .detail-row {
+            margin-bottom: 14px;
+        }
+
+        .detail-row small {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .detail-box {
+            font-size: 13.5px;
+            color: var(--text-main);
+            background: #f8fafc;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            line-height: 1.5;
+        }
+
+        .runbook-card {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            line-height: 1.55;
+        }
+
+        .runbook-card code {
+            display: block;
+            background: rgba(255, 255, 255, 0.08);
+            color: #38bdf8;
+            padding: 7px 10px;
+            border-radius: 6px;
+            margin-top: 8px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        /* =========================================================
+           GLOBAL CTRL+K COMMAND PALETTE MODAL
+           ========================================================= */
+        .cmd-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(7, 11, 20, 0.65);
+            backdrop-filter: blur(5px);
+            z-index: 1500;
+            display: none;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 10vh;
+        }
+
+        .cmd-modal {
+            width: 100%;
+            max-width: 620px;
+            background: #0f172a;
+            border: 1px solid rgba(124, 58, 237, 0.45);
+            border-radius: 16px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            animation: modalPop 0.16s ease;
+            margin: 0 16px;
+        }
+
+        .cmd-search-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .cmd-search-header input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .cmd-search-header input::placeholder {
+            color: #64748b;
+        }
+
+        .cmd-results-list {
+            max-height: 360px;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .cmd-section-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: #64748b;
+            padding: 8px 12px 4px;
+        }
+
+        .cmd-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            color: #e2e8f0;
+            font-size: 13.5px;
+            transition: 0.12s;
+            gap: 10px;
+        }
+
+        .cmd-item:hover,
+        .cmd-item.cmd-active {
+            background: rgba(124, 58, 237, 0.25);
+            color: #ffffff;
+        }
+
+        .cmd-item-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .cmd-item-title {
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cmd-item-sub {
+            font-size: 11.5px;
+            color: #94a3b8;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cmd-badge {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #38bdf8;
+            flex-shrink: 0;
+        }
+
+        .cmd-footer {
+            display: flex;
+            justify-content: space-between;
+            padding: 9px 16px;
+            background: rgba(7, 11, 20, 0.6);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 11px;
+            color: #64748b;
+        }
+
+        @media (max-width: 900px) {
+            .summary-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .incident-card {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="command-topbar">
+        <div class="topbar-inner">
+            <div class="title-group">
+                <div class="brand-badge">!</div>
+                <div>
+                    <h1>
+                        Incident Command Center
+                        <span class="live-pill"><span class="live-dot"></span> SRE Triage Engine</span>
+                    </h1>
+                    <p class="subtitle">Global Command Search, Streaming AI Co-Pilot, Auto-Escalation &amp; One-Click
+                        RCA</p>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <button type="button" class="btn cmd-trigger-btn" onclick="openCommandPalette()">🔍 Quick Jump
+                    <kbd>Ctrl+K</kbd></button>
+                <a href="dashboard.html" class="btn glass-btn">← Control Board</a>
+                <button type="button" class="btn glass-btn" id="soundToggleBtn" onclick="toggleAudioAlerts()">🔇 Sound:
+                    Off</button>
+                <button type="button" class="btn glass-btn active-toggle" id="autoRefreshBtn"
+                    onclick="toggleAutoRefresh()">⏱ Live Poll: 15s</button>
+                <button type="button" class="btn csv-btn" onclick="exportAlertsCSV()">↓ CSV</button>
+                <button type="button" class="btn glass-btn" onclick="exportAlertsJSON()">↓ JSON</button>
+                <button type="button" class="btn refresh-btn" onclick="loadAlerts()">↻ Sync</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- KPI CARDS -->
+        <section class="summary-grid">
+            <div class="kpi-card active-kpi" id="kpiAll" onclick="applyQuickFilter('ALL')">
+                <div class="kpi-top">
+                    <span>Total Stream</span>
+                    <div class="kpi-icon" style="background:#f1f5f9; color:#0f172a;">#</div>
+                </div>
+                <h2 id="totalAlerts">0</h2>
+                <div class="kpi-sub" id="uniqueClusterSub">0 unique incident clusters</div>
+            </div>
+
+            <div class="kpi-card" id="kpiCritical" onclick="applyQuickFilter('CRITICAL')">
+                <div class="kpi-top">
+                    <span>Critical (15m Escalation)</span>
+                    <div class="kpi-icon" style="background:var(--crit-bg); color:var(--crit);">!</div>
+                </div>
+                <h2 style="color:var(--crit);" id="criticalAlerts">0</h2>
+                <div class="kpi-sub" id="slaBreachSub">0 escalated to IT Head</div>
+            </div>
+
+            <div class="kpi-card" id="kpiWarning" onclick="applyQuickFilter('WARNING')">
+                <div class="kpi-top">
+                    <span>Warning (60m SLA)</span>
+                    <div class="kpi-icon" style="background:var(--warn-bg); color:#d97706;">⚠</div>
+                </div>
+                <h2 style="color:#d97706;" id="warningAlerts">0</h2>
+                <div class="kpi-sub" id="flappingSub">0 flapping services detected</div>
+            </div>
+
+            <div class="kpi-card" id="kpiAck" onclick="applyQuickFilter('ACKNOWLEDGED')">
+                <div class="kpi-top">
+                    <span>Resolved / Acked</span>
+                    <div class="kpi-icon" style="background:var(--ok-bg); color:var(--ok);">✓</div>
+                </div>
+                <h2 style="color:var(--ok);" id="acknowledgedAlerts">0</h2>
+                <div class="kpi-sub" id="ackRateSub">0% resolution rate</div>
+            </div>
+        </section>
+
+        <!-- STREAMING AI CO-PILOT BAR -->
+        <section class="ai-copilot-bar">
+            <form class="ai-input-row" onsubmit="askIncidentCopilot(event)">
+                <span class="ai-badge">🤖 AI Co-Pilot</span>
+                <input type="text" id="aiQuestionInput" class="ai-prompt-input"
+                    placeholder="Ask anything: 'hi', 'summarize alerts', 'why is Test HR API flapping?', or any tech question...">
+                <button type="submit" class="ai-ask-btn" id="aiAskBtn">Ask AI →</button>
+            </form>
+            <div id="aiCopilotOutput" class="ai-response-box"></div>
+        </section>
+
+        <!-- TRIAGE FEED -->
+        <section class="feed-panel">
+            <div class="toolbar">
+                <div class="quick-tabs">
+                    <button type="button" class="q-tab active" data-filter="ALL"
+                        onclick="applyQuickFilter('ALL')">All</button>
+                    <button type="button" class="q-tab" data-filter="OPEN" onclick="applyQuickFilter('OPEN')">Open
+                        Only</button>
+                    <button type="button" class="q-tab" data-filter="CRITICAL"
+                        onclick="applyQuickFilter('CRITICAL')">Critical</button>
+                    <button type="button" class="q-tab" data-filter="WARNING"
+                        onclick="applyQuickFilter('WARNING')">Warning</button>
+                    <button type="button" class="q-tab" data-filter="ACKNOWLEDGED"
+                        onclick="applyQuickFilter('ACKNOWLEDGED')">Acknowledged</button>
+                </div>
+
+                <div class="search-controls">
+                    <div class="search-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="searchInput" placeholder="Search or use sev:critical, is:flapping..."
+                            oninput="displayAlerts()">
+                    </div>
+                    <button type="button" class="mode-btn" id="groupToggleBtn" onclick="toggleGroupMode()">⧉
+                        Deduplicate: Off</button>
+                    <button type="button" class="ack-all-btn" id="ackAllBtn" onclick="acknowledgeAllOpen()">✓ Ack All
+                        Open</button>
+                </div>
+            </div>
+
+            <div class="meta-bar">
+                <span id="showingCount">Showing 0 incidents</span>
+                <span class="kbd-hint">
+                    Shortcuts: <kbd>Ctrl+K</kbd> Global Search &bull; <kbd>J</kbd>/<kbd>K</kbd> Select &bull;
+                    <kbd>Enter</kbd> Runbook &bull; <kbd>A</kbd> Ack
+                </span>
+                <span id="lastUpdated">Last synced: Not available</span>
+            </div>
+
+            <div id="alertsFeed" class="incident-list">
+                <div class="empty-state">
+                    <strong>Initializing SRE Triage Engine...</strong>
+                    <span>Connecting to <span id="apiOriginText">backend</span>/api/api-alerts</span>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- GLOBAL CTRL+K COMMAND PALETTE MODAL -->
+    <div id="cmdBackdrop" class="cmd-backdrop" onclick="if(event.target.id==='cmdBackdrop') closeCommandPalette()">
+        <div class="cmd-modal" onclick="event.stopPropagation()">
+            <div class="cmd-search-header">
+                <span style="font-size:16px; color:#38bdf8;">⌘</span>
+                <input type="text" id="cmdSearchInput"
+                    placeholder="Jump to any Module, Server, API, SSL Cert, or Incident #..."
+                    oninput="renderCommandResults()" onkeydown="handleCommandKeys(event)">
+                <button type="button" onclick="closeCommandPalette()"
+                    style="background:rgba(255,255,255,0.08); border:none; color:#94a3b8; padding:4px 8px; border-radius:6px; font-size:11px; cursor:pointer;">ESC</button>
+            </div>
+            <div id="cmdResultsList" class="cmd-results-list"></div>
+            <div class="cmd-footer">
+                <span>↑↓ Navigate &bull; Enter Open &bull; Esc Close</span>
+                <span>Unified Command Search</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- DIAGNOSTIC, RUNBOOK & RCA DRAWER -->
+    <div id="drawerBackdrop" class="drawer-backdrop" onclick="if(event.target.id==='drawerBackdrop') closeDrawer()">
+        <aside class="drawer-panel" onclick="event.stopPropagation()">
+            <div>
+                <div class="drawer-header">
+                    <div>
+                        <span
+                            style="font-size:11px; font-weight:700; color:var(--purple); text-transform:uppercase;">SRE
+                            Incident Diagnostics &amp; RCA</span>
+                        <h3 id="drawerTitle" style="font-size:19px; margin-top:2px;">Incident #0</h3>
+                    </div>
+                    <button type="button" class="close-drawer" onclick="closeDrawer()">✕</button>
+                </div>
+
+                <div class="detail-row">
+                    <small>Affected Resource, Escalation &amp; SLA Window</small>
+                    <div class="detail-box" id="drawerResource">-</div>
+                </div>
+
+                <div class="detail-row">
+                    <small>Telemetry Payload &amp; Blast Radius</small>
+                    <div class="detail-box" id="drawerMessage">-</div>
+                </div>
+
+                <div class="detail-row">
+                    <small>Automated Root Cause &amp; Remediation Runbook</small>
+                    <div class="runbook-card" id="drawerRunbook">Analyzing telemetry...</div>
+                </div>
+            </div>
+
+            <div id="drawerActionArea" style="padding-top:16px; border-top:1px solid #e2e8f0;"></div>
+        </aside>
+    </div>
+
+    <script>
+        const API_URL = `${window.UMS_BASE_URL}/api/api-alerts`;
+        const OLLAMA_CHAT_URL = "http://localhost:11434/api/chat";
+        const OLLAMA_GEN_URL = "http://localhost:11434/api/generate";
+        const OLLAMA_MODEL = "qwen2.5:1.5b";
+        const apiOriginEl = document.getElementById("apiOriginText");
+        if (apiOriginEl) apiOriginEl.textContent = window.UMS_BASE_URL;
+
+        let allAlerts = [];
+        let renderedItems = [];
+        let activeFilter = "ALL";
+        let groupDuplicates = false;
+        let autoRefreshEnabled = true;
+        let soundEnabled = false;
+        let knownCriticalIds = new Set();
+        let firstLoadDone = false;
+        let selectedIndex = -1;
+        let copilotHistory = [];
+        let cmdFilteredItems = [];
+        let cmdSelectedIndex = 0;
+
+        let firstSeenTimestamps = JSON.parse(localStorage.getItem("ums_alert_timestamps") || "{}");
+        let snoozedAlerts = JSON.parse(localStorage.getItem("ums_snoozed_alerts") || "{}");
+        let operatorNotes = JSON.parse(localStorage.getItem("ums_operator_notes") || "{}");
+
+        /* =========================================================
+           GLOBAL CTRL+K COMMAND PALETTE (UNIFIED NAVIGATION & SEARCH)
+           ========================================================= */
+        function openCommandPalette() {
+            const backdrop = document.getElementById("cmdBackdrop");
+            const input = document.getElementById("cmdSearchInput");
+            backdrop.style.display = "flex";
+            input.value = "";
+            cmdSelectedIndex = 0;
+            renderCommandResults();
+            setTimeout(() => input.focus(), 20);
+        }
+
+        function closeCommandPalette() {
+            document.getElementById("cmdBackdrop").style.display = "none";
+        }
+
+        function buildCommandCatalog() {
+            const staticCommands = [
+                {
+                    group: "Unified Modules",
+                    icon: "📊",
+                    title: "Control Board (Main Dashboard)",
+                    sub: "Overview of Servers, APIs, Certificates & Health Score",
+                    badge: "PAGE",
+                    action: () => { window.location.href = "dashboard.html"; }
+                },
+                {
+                    group: "Unified Modules",
+                    icon: "🖥️",
+                    title: "Server Infrastructure Monitor",
+                    sub: "Check CPU, RAM, Disk & Host availability",
+                    badge: "MODULE",
+                    action: () => { window.location.href = "server-monitoring.html"; }
+                },
+                {
+                    group: "Unified Modules",
+                    icon: "🔌",
+                    title: "API Endpoint Health Monitor",
+                    sub: "Inspect HTTP status codes, latency & API checks",
+                    badge: "MODULE",
+                    action: () => { window.location.href = "api-monitoring.html"; }
+                },
+                {
+                    group: "Unified Modules",
+                    icon: "🔒",
+                    title: "SSL / TLS Certificate Tracker",
+                    sub: "Verify domain certificate expiration windows",
+                    badge: "MODULE",
+                    action: () => { window.location.href = "expiry-monitoring.html"; }
+                },
+                {
+                    group: "Quick Actions",
+                    icon: "🚨",
+                    title: "Filter Critical Alerts Only",
+                    sub: "Show high-priority 15m SLA incidents",
+                    badge: "FILTER",
+                    action: () => { applyQuickFilter("CRITICAL"); closeCommandPalette(); }
+                },
+                {
+                    group: "Quick Actions",
+                    icon: "⚡",
+                    title: "Show Flapping Services (is:flapping)",
+                    sub: "Isolate unstable services switching UP/DOWN repeatedly",
+                    badge: "FILTER",
+                    action: () => {
+                        document.getElementById("searchInput").value = "is:flapping";
+                        applyQuickFilter("ALL");
+                        closeCommandPalette();
+                    }
+                },
+                {
+                    group: "Quick Actions",
+                    icon: "🤖",
+                    title: "Ask AI Co-Pilot to Summarize Live Alerts",
+                    sub: "Generate instant Qwen 2.5 briefing on current incidents",
+                    badge: "AI",
+                    action: () => {
+                        closeCommandPalette();
+                        const aiInput = document.getElementById("aiQuestionInput");
+                        aiInput.value = "Summarize all open and critical alerts right now.";
+                        aiInput.focus();
+                    }
+                },
+                {
+                    group: "Quick Actions",
+                    icon: "✓",
+                    title: "Acknowledge All Open Incidents",
+                    sub: "Batch-resolve all active unacknowledged alerts",
+                    badge: "ACTION",
+                    action: () => { closeCommandPalette(); acknowledgeAllOpen(); }
+                }
+            ];
+
+            const incidentCommands = allAlerts.slice(0, 30).map(a => ({
+                group: "Live Incidents & Telemetry",
+                icon: getNormalizedSeverity(a.severity) === "CRITICAL" ? "🔴" : (getNormalizedSeverity(a.severity) === "WARNING" ? "🟠" : "🔵"),
+                title: `#${a.id} — ${getResourceName(a)} (${a.alertType || "ALERT"})`,
+                sub: a.message || "Threshold breach recorded",
+                badge: getNormalizedSeverity(a.severity),
+                action: () => {
+                    closeCommandPalette();
+                    openDrawer(a.id, 1);
+                }
+            }));
+
+            return [...staticCommands, ...incidentCommands];
+        }
+
+        function renderCommandResults() {
+            const q = document.getElementById("cmdSearchInput").value.toLowerCase().trim();
+            const catalog = buildCommandCatalog();
+
+            cmdFilteredItems = q
+                ? catalog.filter(item =>
+                    item.title.toLowerCase().includes(q) ||
+                    item.sub.toLowerCase().includes(q) ||
+                    item.badge.toLowerCase().includes(q)
+                )
+                : catalog.slice(0, 14);
+
+            if (cmdSelectedIndex >= cmdFilteredItems.length) cmdSelectedIndex = 0;
+
+            const container = document.getElementById("cmdResultsList");
+            if (cmdFilteredItems.length === 0) {
+                container.innerHTML = `<div style="padding:24px; text-align:center; color:#64748b; font-size:13px;">No matching modules, servers, APIs, or incidents found.</div>`;
+                return;
+            }
+
+            let lastGroup = "";
+            container.innerHTML = cmdFilteredItems.map((item, idx) => {
+                const groupHeader = item.group !== lastGroup
+                    ? `<div class="cmd-section-label">${escapeHTML(item.group)}</div>`
+                    : "";
+                lastGroup = item.group;
+
+                return `
+                    ${groupHeader}
+                    <div class="cmd-item ${idx === cmdSelectedIndex ? "cmd-active" : ""}"
+                         onmouseenter="cmdSelectedIndex=${idx}"
+                         onclick="executeCommandItem(${idx})">
+                        <div class="cmd-item-left">
+                            <span style="font-size:16px;">${item.icon}</span>
+                            <div style="min-width:0;">
+                                <div class="cmd-item-title">${escapeHTML(item.title)}</div>
+                                <div class="cmd-item-sub">${escapeHTML(item.sub)}</div>
+                            </div>
+                        </div>
+                        <span class="cmd-badge">${escapeHTML(item.badge)}</span>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function executeCommandItem(idx) {
+            const item = cmdFilteredItems[idx];
+            if (item && typeof item.action === "function") item.action();
+        }
+
+        function handleCommandKeys(e) {
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                cmdSelectedIndex = (cmdSelectedIndex + 1) % Math.max(1, cmdFilteredItems.length);
+                renderCommandResults();
+            } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                cmdSelectedIndex = (cmdSelectedIndex - 1 + Math.max(1, cmdFilteredItems.length)) % Math.max(1, cmdFilteredItems.length);
+                renderCommandResults();
+            } else if (e.key === "Enter") {
+                e.preventDefault();
+                executeCommandItem(cmdSelectedIndex);
+            } else if (e.key === "Escape") {
+                closeCommandPalette();
+            }
+        }
+
+        /* =========================================================
+           REAL-TIME STREAMING AI CO-PILOT (LIKE CHATGPT)
+           ========================================================= */
+        async function askIncidentCopilot(e) {
+            e.preventDefault();
+            const input = document.getElementById("aiQuestionInput");
+            const outBox = document.getElementById("aiCopilotOutput");
+            const btn = document.getElementById("aiAskBtn");
+            const question = input.value.trim();
+            if (!question) return;
+
+            outBox.style.display = "block";
+            outBox.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <strong style="color:#38bdf8;">🤖 AI Co-Pilot:</strong>
+                    <button type="button" onclick="clearCopilotChat()"
+                            style="background:none; border:none; color:#94a3b8; font-size:11px; cursor:pointer;">✕ Clear</button>
+                </div>
+                <div id="aiStreamText" style="margin-top:6px; white-space:pre-line;"><em style="color:#94a3b8;">Thinking...</em></div>
+            `;
+            btn.disabled = true;
+            input.value = "";
+
+            const isAlertQuery = /alert|critical|warning|server|api|flap|escalat|status|incident|summary|summarize|down|cpu|ram|ssl|error|issue|report|email|monitor|health/i.test(question);
+
+            let systemPrompt = "You are a helpful, friendly, and concise AI Co-Pilot inside a Unified Monitoring System. Answer any question naturally like ChatGPT or GitHub Copilot.";
+            if (isAlertQuery && allAlerts.length > 0) {
+                const compactContext = allAlerts.slice(0, 15).map(a => ({
+                    id: a.id,
+                    res: getResourceName(a),
+                    type: a.alertType,
+                    sev: getNormalizedSeverity(a.severity),
+                    msg: a.message,
+                    ack: Boolean(a.acknowledged),
+                    flapping: isResourceFlapping(a)
+                }));
+                systemPrompt += ` Here is the live monitoring telemetry (${allAlerts.length} total alerts): ${JSON.stringify(compactContext)}`;
+            }
+
+            copilotHistory.push({ role: "user", content: question });
+            if (copilotHistory.length > 6) copilotHistory = copilotHistory.slice(-6);
+
+            try {
+                const res = await fetch(OLLAMA_CHAT_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        model: OLLAMA_MODEL,
+                        messages: [
+                            { role: "system", content: systemPrompt },
+                            ...copilotHistory
+                        ],
+                        stream: true
+                    })
+                });
+
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder("utf-8");
+                const streamTarget = document.getElementById("aiStreamText");
+                let fullReply = "";
+                let buffer = "";
+
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split("\n");
+                    buffer = lines.pop();
+
+                    for (const line of lines) {
+                        if (!line.trim()) continue;
+                        try {
+                            const parsed = JSON.parse(line);
+                            if (parsed.message && parsed.message.content) {
+                                fullReply += parsed.message.content;
+                                streamTarget.textContent = fullReply;
+                            }
+                        } catch (_) { }
+                    }
+                }
+
+                if (fullReply.trim()) {
+                    copilotHistory.push({ role: "assistant", content: fullReply.trim() });
+                } else {
+                    streamTarget.textContent = "No response received from model.";
+                }
+            } catch (err) {
+                const openAlerts = allAlerts.filter(a => !a.acknowledged);
+                const crits = openAlerts.filter(a => getNormalizedSeverity(a.severity) === "CRITICAL");
+                const flappingResources = [...new Set(allAlerts.filter(a => isResourceFlapping(a)).map(a => getResourceName(a)))];
+
+                outBox.innerHTML = `
+                    <strong style="color:#6ee7b7;">⚡ SRE Live Summary (Ollama Offline: ${escapeHTML(err.message)}):</strong>
+                    <div style="margin-top:6px;">
+                        &bull; <strong>Queue:</strong> ${openAlerts.length} open out of ${allAlerts.length} total (${crits.length} Critical).<br>
+                        &bull; <strong>Flapping:</strong> ${flappingResources.length > 0 ? escapeHTML(flappingResources.join(", ")) : "None"}.<br>
+                        <span style="font-size:11.5px; color:#94a3b8;">Tip: Run <code>$env:OLLAMA_ORIGINS="*"; ollama serve</code> in PowerShell for live AI chat.</span>
+                    </div>
+                `;
+            } finally {
+                btn.disabled = false;
+                input.focus();
+            }
+        }
+
+        function clearCopilotChat() {
+            copilotHistory = [];
+            document.getElementById("aiCopilotOutput").style.display = "none";
+        }
+
+        /* =========================================================
+           AUTO-ESCALATION, FLAPPING & RCA POSTMORTEM ENGINE
+           ========================================================= */
+        function getEscalationStatus(alert) {
+            if (alert.acknowledged || isAlertSnoozed(alert.id)) {
+                return { escalated: false, tier: "L1_RESOLVED" };
+            }
+            const sev = getNormalizedSeverity(alert.severity);
+            const start = firstSeenTimestamps[alert.id] || Date.now();
+            const elapsedMin = Math.floor((Date.now() - start) / 60000);
+
+            if ((sev === "CRITICAL" && elapsedMin >= 15) || (sev === "WARNING" && elapsedMin >= 60)) {
+                return { escalated: true, tier: "IT_HEAD", elapsedMin };
+            }
+            return { escalated: false, tier: "L1_OPERATOR", elapsedMin };
+        }
+
+        function isResourceFlapping(alert) {
+            const res = getResourceName(alert).toLowerCase();
+            const type = String(alert.alertType || "").toLowerCase();
+            const matchingCount = allAlerts.filter(a =>
+                getResourceName(a).toLowerCase() === res &&
+                String(a.alertType || "").toLowerCase() === type
+            ).length;
+            return matchingCount >= 3;
+        }
+
+        function downloadRcaReport(id) {
+            const alert = allAlerts.find(a => Number(a.id) === Number(id));
+            if (!alert) return;
+
+            const runbook = generateRunbook(alert);
+            const sla = getSlaStatus(alert);
+            const esc = getEscalationStatus(alert);
+            const flapping = isResourceFlapping(alert);
+            const detectedAt = new Date(firstSeenTimestamps[alert.id] || Date.now()).toLocaleString();
+            const note = operatorNotes[alert.id] || "Pending final operator verification.";
+
+            const reportText = [
+                "====================================================================",
+                "       UNIFIED MONITORING SYSTEM - INCIDENT POSTMORTEM (RCA)        ",
+                "====================================================================",
+                `Incident ID       : #${alert.id ?? "N/A"}`,
+                `Affected Resource : ${getResourceName(alert)}`,
+                `Alert Category    : ${alert.alertType || "SYSTEM_ALERT"}`,
+                `Severity Level    : ${getNormalizedSeverity(alert.severity)}`,
+                `Current Status    : ${alert.acknowledged ? "ACKNOWLEDGED / MITIGATED" : "OPEN / ACTIVE"}`,
+                `Escalation Tier   : ${esc.escalated ? "ESCALATED TO IT HEAD" : "L1 Operations Team"}`,
+                `Flapping Behavior : ${flapping ? "YES (Repeated instability detected)" : "No"}`,
+                `Detected Time     : ${detectedAt}`,
+                `SLA State         : ${sla.text}`,
+                "--------------------------------------------------------------------",
+                "1. INCIDENT SUMMARY & TELEMETRY",
+                `   ${alert.message || "Threshold breach recorded by monitoring agent."}`,
+                "",
+                "2. PROBABLE ROOT CAUSE",
+                `   ${runbook.cause}`,
+                "",
+                "3. REMEDIATION & DIAGNOSTIC COMMAND",
+                `   Action  : ${runbook.action}`,
+                `   Command : ${runbook.cmd}`,
+                "",
+                "4. OPERATOR INVESTIGATION NOTES",
+                `   ${note}`,
+                "====================================================================",
+                `Generated on ${new Date().toLocaleString()} | Unified Monitoring System`
+            ].join("\r\n");
+
+            downloadFile(reportText, "text/plain;charset=utf-8;", `RCA_Postmortem_Incident_${alert.id || "Report"}.txt`);
+        }
+
+        function toggleAudioAlerts() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById("soundToggleBtn");
+            btn.textContent = soundEnabled ? "🔊 Sound: On" : "🔇 Sound: Off";
+            btn.classList.toggle("active-toggle", soundEnabled);
+
+            if (soundEnabled) {
+                playAlertTone();
+                if ("Notification" in window && Notification.permission === "default") {
+                    Notification.requestPermission();
+                }
+            }
+        }
+
+        function playAlertTone() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(780, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(520, ctx.currentTime + 0.18);
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.22);
+            } catch (_) { }
+        }
+
+        function checkNewCriticalIncidents(alerts) {
+            const openCrits = alerts.filter(a =>
+                getNormalizedSeverity(a.severity) === "CRITICAL" && !a.acknowledged && !isAlertSnoozed(a.id)
+            );
+            if (!firstLoadDone) {
+                openCrits.forEach(a => knownCriticalIds.add(a.id));
+                firstLoadDone = true;
+                return;
+            }
+            const brandNew = openCrits.filter(a => !knownCriticalIds.has(a.id));
+            openCrits.forEach(a => knownCriticalIds.add(a.id));
+
+            if (brandNew.length > 0) {
+                if (soundEnabled) playAlertTone();
+                if ("Notification" in window && Notification.permission === "granted") {
+                    new Notification(`CRITICAL: ${getResourceName(brandNew[0])}`, {
+                        body: brandNew[0].message || "Immediate SRE action required."
+                    });
+                }
+            }
+        }
+
+        function detectAlertStorm(alerts) {
+            const now = Date.now();
+            const recentOpen = alerts.filter(a => {
+                if (a.acknowledged) return false;
+                const ts = firstSeenTimestamps[a.id] || now;
+                return (now - ts) <= 120000;
+            });
+
+            const livePill = document.querySelector(".live-pill");
+            if (!livePill) return;
+
+            if (recentOpen.length >= 3) {
+                livePill.style.background = "rgba(239, 68, 68, 0.22)";
+                livePill.style.borderColor = "rgba(239, 68, 68, 0.6)";
+                livePill.style.color = "#fca5a5";
+                livePill.innerHTML = `<span class="live-dot" style="background:#ef4444;"></span> ALERT STORM (${recentOpen.length} bursts)`;
+            } else {
+                livePill.style.background = "rgba(16, 185, 129, 0.14)";
+                livePill.style.borderColor = "rgba(16, 185, 129, 0.35)";
+                livePill.style.color = "#6ee7b7";
+                livePill.innerHTML = `<span class="live-dot"></span> SRE Triage Engine`;
+            }
+        }
+
+        function getCorrelatedAlerts(targetAlert) {
+            const targetRes = getResourceName(targetAlert).toLowerCase();
+            return allAlerts.filter(a =>
+                a.id !== targetAlert.id &&
+                !a.acknowledged &&
+                getResourceName(a).toLowerCase() === targetRes
+            );
+        }
+
+        function isAlertSnoozed(id) {
+            const expiry = snoozedAlerts[id];
+            if (!expiry) return false;
+            if (Date.now() > expiry) {
+                delete snoozedAlerts[id];
+                localStorage.setItem("ums_snoozed_alerts", JSON.stringify(snoozedAlerts));
+                return false;
+            }
+            return true;
+        }
+
+        function snoozeAlert(id, minutes) {
+            snoozedAlerts[id] = Date.now() + minutes * 60000;
+            localStorage.setItem("ums_snoozed_alerts", JSON.stringify(snoozedAlerts));
+            closeDrawer();
+            updateSummary();
+            displayAlerts();
+        }
+
+        function unsnoozeAll() {
+            snoozedAlerts = {};
+            localStorage.removeItem("ums_snoozed_alerts");
+            updateSummary();
+            displayAlerts();
+        }
+
+        function recordAlertTimestamps(alerts) {
+            const now = Date.now();
+            let changed = false;
+            alerts.forEach(a => {
+                if (a.id != null && !firstSeenTimestamps[a.id]) {
+                    const backendTime = a.createdAt || a.timestamp ? Date.parse(a.createdAt || a.timestamp) : NaN;
+                    firstSeenTimestamps[a.id] = !isNaN(backendTime) ? backendTime : now;
+                    changed = true;
+                }
+            });
+            if (changed) {
+                localStorage.setItem("ums_alert_timestamps", JSON.stringify(firstSeenTimestamps));
+            }
+        }
+
+        function getSlaStatus(alert) {
+            if (alert.acknowledged) return { text: "SLA MET", breached: false };
+            if (isAlertSnoozed(alert.id)) {
+                const minsLeft = Math.max(1, Math.ceil((snoozedAlerts[alert.id] - Date.now()) / 60000));
+                return { text: `SNOOZED (${minsLeft}m)`, breached: false };
+            }
+            const sev = getNormalizedSeverity(alert.severity);
+            const slaMinutes = sev === "CRITICAL" ? 15 : (sev === "WARNING" ? 60 : 240);
+            const start = firstSeenTimestamps[alert.id] || Date.now();
+            const elapsedMin = Math.floor((Date.now() - start) / 60000);
+            const remaining = slaMinutes - elapsedMin;
+
+            if (remaining < 0) {
+                return { text: `SLA BREACHED (+${Math.abs(remaining)}m)`, breached: true };
+            }
+            return { text: `SLA: ${remaining}m left`, breached: false };
+        }
+
+        function matchesSmartQuery(alert, rawQuery) {
+            if (!rawQuery) return true;
+            const tokens = rawQuery.toLowerCase().trim().split(/\s+/);
+            const resName = getResourceName(alert).toLowerCase();
+            const normSev = getNormalizedSeverity(alert.severity).toLowerCase();
+            const isAck = alert.acknowledged === true;
+            const sla = getSlaStatus(alert);
+            const note = (operatorNotes[alert.id] || "").toLowerCase();
+            const fullText = `${resName} ${(alert.alertType || "").toLowerCase()} ${(alert.message || "").toLowerCase()} #${alert.id || ""} ${note}`;
+
+            return tokens.every(token => {
+                if (token.startsWith("sev:")) return normSev === token.slice(4);
+                if (token.startsWith("status:")) {
+                    const st = token.slice(7);
+                    if (st === "open") return !isAck;
+                    if (st === "ack" || st === "acknowledged") return isAck;
+                    if (st === "snoozed") return isAlertSnoozed(alert.id);
+                }
+                if (token === "sla:breached") return sla.breached;
+                if (token === "is:flapping") return isResourceFlapping(alert);
+                if (token === "is:escalated") return getEscalationStatus(alert).escalated;
+                if (token.startsWith("node:")) return resName.includes(token.slice(5));
+                return fullText.includes(token);
+            });
+        }
+
+        function generateRunbook(alert) {
+            const blob = `${alert.alertType || ""} ${alert.message || ""}`.toLowerCase();
+
+            if (blob.includes("cpu") || blob.includes("load")) {
+                return {
+                    cause: "Runaway worker thread, unoptimized query loop, or sudden request spike saturating CPU cores.",
+                    action: "Inspect highest CPU PID and capture thread dump before restarting service.",
+                    cmd: "top -o %CPU | head -n 15"
+                };
+            }
+            if (blob.includes("ram") || blob.includes("memory") || blob.includes("heap")) {
+                return {
+                    cause: "JVM heap exhaustion or unbounded cache growth triggering memory pressure.",
+                    action: "Inspect resident memory footprint and check GC pause duration.",
+                    cmd: "free -m && ps aux --sort=-%mem | head -n 10"
+                };
+            }
+            if (blob.includes("disk") || blob.includes("storage")) {
+                return {
+                    cause: "Unrotated log files or temporary dumps filling primary storage mount.",
+                    action: "Identify largest directories and truncate stale log archives.",
+                    cmd: "df -h && du -sh /var/log/* | sort -hr | head -n 5"
+                };
+            }
+            if (blob.includes("ssl") || blob.includes("cert") || blob.includes("expir")) {
+                return {
+                    cause: "X.509 TLS certificate nearing expiration or intermediate chain mismatch.",
+                    action: "Renew certificate and reload reverse proxy TLS context.",
+                    cmd: "openssl s_client -connect domain:443 -servername domain | openssl x509 -noout -dates"
+                };
+            }
+            return {
+                cause: "Endpoint health check threshold breach or transient upstream latency spike.",
+                action: "Verify target service port availability and upstream response latency.",
+                cmd: `curl -I -s -w "HTTP %{http_code} | Total: %{time_total}s\\n" ${window.UMS_BASE_URL}/api/resources/health`
+            };
+        }
+
+        async function fetchOllamaDiagnosis(alert) {
+            const aiBox = document.getElementById("ollamaLiveBox");
+            if (!aiBox) return;
+
+            try {
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 25000);
+
+                const res = await fetch(OLLAMA_GEN_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    signal: controller.signal,
+                    body: JSON.stringify({
+                        model: OLLAMA_MODEL,
+                        prompt: `As an SRE, give a 2-sentence root cause and fix for alert: Resource=${getResourceName(alert)}, Type=${alert.alertType}, Severity=${alert.severity}, Message=${alert.message}`,
+                        stream: false
+                    })
+                });
+                clearTimeout(timeout);
+
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.response) {
+                        aiBox.innerHTML = `<strong style="color:#a78bfa;">🤖 Ollama Live AI Insight:</strong><p style="margin-top:4px;">${escapeHTML(data.response.trim())}</p>`;
+                        return;
+                    }
+                }
+                aiBox.style.display = "none";
+            } catch (_) {
+                aiBox.style.display = "none";
+            }
+        }
+
+        function getResourceName(alert) {
+            return alert.resourceName || alert.serverName || alert.apiName || alert.certificateName || "System Node";
+        }
+
+        function getNormalizedSeverity(severity) {
+            const sev = String(severity || "INFO").toUpperCase();
+            if (sev === "CRITICAL" || sev === "HIGH") return "CRITICAL";
+            if (sev === "WARNING" || sev === "MEDIUM") return "WARNING";
+            return "INFO";
+        }
+
+        function toggleAutoRefresh() {
+            autoRefreshEnabled = !autoRefreshEnabled;
+            const btn = document.getElementById("autoRefreshBtn");
+            btn.textContent = autoRefreshEnabled ? "⏱ Live Poll: 15s" : "⏸ Live Poll: Paused";
+            btn.classList.toggle("active-toggle", autoRefreshEnabled);
+        }
+
+        setInterval(() => {
+            if (autoRefreshEnabled) loadAlerts();
+            else displayAlerts();
+        }, 15000);
+
+        function toggleGroupMode() {
+            groupDuplicates = !groupDuplicates;
+            const btn = document.getElementById("groupToggleBtn");
+            btn.textContent = groupDuplicates ? "⧉ Deduplicate: On" : "⧉ Deduplicate: Off";
+            btn.classList.toggle("active", groupDuplicates);
+            displayAlerts();
+        }
+
+        function applyQuickFilter(filterType) {
+            activeFilter = filterType;
+            selectedIndex = -1;
+
+            document.querySelectorAll(".q-tab").forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.filter === filterType);
+            });
+
+            document.getElementById("kpiAll").classList.toggle("active-kpi", filterType === "ALL");
+            document.getElementById("kpiCritical").classList.toggle("active-kpi", filterType === "CRITICAL");
+            document.getElementById("kpiWarning").classList.toggle("active-kpi", filterType === "WARNING");
+            document.getElementById("kpiAck").classList.toggle("active-kpi", filterType === "ACKNOWLEDGED");
+
+            displayAlerts();
+        }
+
+        async function loadAlerts() {
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error("HTTP " + response.status);
+
+                const data = await response.json();
+                allAlerts = Array.isArray(data) ? data : [];
+
+                recordAlertTimestamps(allAlerts);
+                checkNewCriticalIncidents(allAlerts);
+                detectAlertStorm(allAlerts);
+
+                document.getElementById("lastUpdated").textContent =
+                    "Last synced: " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+                updateSummary();
+                displayAlerts();
+            } catch (error) {
+                console.error("Error loading alerts:", error);
+                document.getElementById("alertsFeed").innerHTML = `
+                    <div class="empty-state">
+                        <strong>Unable to reach Alert Stream</strong>
+                        <span>Verify Spring Boot server is running at ${escapeHTML(window.UMS_BASE_URL)}</span>
+                    </div>
+                `;
+            }
+        }
+
+        function updateSummary() {
+            const total = allAlerts.length;
+            const crits = allAlerts.filter(a => getNormalizedSeverity(a.severity) === "CRITICAL");
+            const warns = allAlerts.filter(a => getNormalizedSeverity(a.severity) === "WARNING");
+            const ackCount = allAlerts.filter(a => a.acknowledged === true).length;
+            const snoozedCount = allAlerts.filter(a => !a.acknowledged && isAlertSnoozed(a.id)).length;
+
+            const uniqueKeys = new Set(allAlerts.map(a => `${getResourceName(a)}|${a.alertType || ""}`));
+            const escalatedCount = allAlerts.filter(a => getEscalationStatus(a).escalated).length;
+            const flappingResources = new Set(allAlerts.filter(a => isResourceFlapping(a)).map(a => getResourceName(a)));
+            const ackPct = total > 0 ? Math.round((ackCount / total) * 100) : 0;
+
+            document.getElementById("totalAlerts").textContent = total;
+            document.getElementById("uniqueClusterSub").textContent =
+                `${uniqueKeys.size} clusters${snoozedCount > 0 ? ` • ${snoozedCount} snoozed` : ""}`;
+
+            document.getElementById("criticalAlerts").textContent = crits.length;
+            document.getElementById("slaBreachSub").textContent = `${escalatedCount} escalated to IT Head`;
+
+            document.getElementById("warningAlerts").textContent = warns.length;
+            document.getElementById("flappingSub").textContent = `${flappingResources.size} flapping services detected`;
+
+            document.getElementById("acknowledgedAlerts").textContent = ackCount;
+            document.getElementById("ackRateSub").textContent = `${ackPct}% resolution rate`;
+
+            const openCount = total - ackCount;
+            const ackAllBtn = document.getElementById("ackAllBtn");
+            ackAllBtn.disabled = openCount === 0;
+            ackAllBtn.textContent = openCount > 0 ? `✓ Ack All Open (${openCount})` : "✓ All Acknowledged";
+        }
+
+        function displayAlerts() {
+            const search = document.getElementById("searchInput").value;
+            const showSnoozedExplicitly = search.toLowerCase().includes("status:snoozed");
+
+            let filtered = allAlerts.filter(alert => {
+                const normSev = getNormalizedSeverity(alert.severity);
+                const isAck = alert.acknowledged === true;
+                const snoozed = !isAck && isAlertSnoozed(alert.id);
+
+                if (snoozed && !showSnoozedExplicitly && activeFilter === "OPEN") return false;
+                if (!matchesSmartQuery(alert, search)) return false;
+
+                if (activeFilter === "OPEN") return !isAck && !snoozed;
+                if (activeFilter === "ACKNOWLEDGED") return isAck;
+                if (activeFilter === "CRITICAL") return normSev === "CRITICAL";
+                if (activeFilter === "WARNING") return normSev === "WARNING";
+                return true;
+            });
+
+            if (groupDuplicates) {
+                const map = new Map();
+                filtered.forEach(item => {
+                    const key = `${getResourceName(item)}::${item.alertType || "ALERT"}::${item.acknowledged}`;
+                    if (!map.has(key)) {
+                        map.set(key, { ...item, _groupIds: [item.id] });
+                    } else {
+                        map.get(key)._groupIds.push(item.id);
+                    }
+                });
+                renderedItems = Array.from(map.values());
+            } else {
+                renderedItems = filtered.map(item => ({ ...item, _groupIds: [item.id] }));
+            }
+
+            const snoozedCount = allAlerts.filter(a => !a.acknowledged && isAlertSnoozed(a.id)).length;
+            document.getElementById("showingCount").innerHTML =
+                `Showing ${renderedItems.length} ${groupDuplicates ? "clusters" : "incidents"} (${filtered.length} matching)` +
+                (snoozedCount > 0 ? ` &bull; <button type="button" style="background:none;border:none;color:#7c3aed;font-weight:700;cursor:pointer;" onclick="unsnoozeAll()">Restore ${snoozedCount} snoozed</button>` : "");
+
+            const feed = document.getElementById("alertsFeed");
+            if (renderedItems.length === 0) {
+                feed.innerHTML = `
+                    <div class="empty-state">
+                        <strong>No matching incidents</strong>
+                        <span>Try clearing filters or search operators (e.g., <code>sev:critical</code>, <code>is:flapping</code>).</span>
+                    </div>
+                `;
+                return;
+            }
+
+            feed.innerHTML = renderedItems.map((alert, idx) => {
+                const normSev = getNormalizedSeverity(alert.severity);
+                const sevKey = normSev.toLowerCase();
+                const acknowledged = alert.acknowledged === true;
+                const resName = getResourceName(alert);
+                const iconSymbol = normSev === "CRITICAL" ? "!!" : (normSev === "WARNING" ? "!" : "i");
+                const sla = getSlaStatus(alert);
+                const esc = getEscalationStatus(alert);
+                const flapping = isResourceFlapping(alert);
+                const count = alert._groupIds.length;
+                const idsJson = JSON.stringify(alert._groupIds);
+                const hasNote = Boolean(operatorNotes[alert.id]);
+
+                return `
+                    <div class="incident-card sev-${sevKey} ${acknowledged ? "is-ack" : ""} ${idx === selectedIndex ? "kbd-selected" : ""}"
+                         onclick="openDrawer(${Number(alert.id)}, ${count})">
+                        <div class="sev-indicator">${iconSymbol}</div>
+
+                        <div class="incident-body">
+                            <div class="incident-top-tags">
+                                <span class="id-chip">#${alert.id ?? "-"}</span>
+                                <span class="resource-tag">${escapeHTML(resName)}</span>
+                                <span class="type-tag">${escapeHTML(alert.alertType || "SYSTEM_ALERT")}</span>
+                                ${flapping ? `<span class="flapping-tag">⚡ FLAPPING</span>` : ""}
+                                ${esc.escalated ? `<span class="escalated-tag">🚨 ESCALATED: IT HEAD</span>` : ""}
+                                ${count > 1 ? `<span class="group-count-badge">×${count} grouped</span>` : ""}
+                                <span class="badge badge-${sevKey}">${escapeHTML(normSev)}</span>
+                                <span class="sla-pill ${sla.breached ? "sla-breach" : "sla-ok"}">${sla.text}</span>
+                                ${hasNote ? `<span class="type-tag" style="background:#ecfdf5;color:#065f46;border-color:#a7f3d0;">📝 Note</span>` : ""}
+                            </div>
+                            <div class="incident-msg">${escapeHTML(alert.message || "Threshold breach detected.")}</div>
+                        </div>
+
+                        <div class="incident-actions" onclick="event.stopPropagation()">
+                            ${acknowledged
+                        ? `<span style="font-size:12px; font-weight:700; color:#10b981;">✓ Verified</span>`
+                        : `<button class="ack-btn" onclick='acknowledgeBatch(${idsJson}, this)'>
+                                     ${count > 1 ? `Acknowledge (${count})` : "Acknowledge"}
+                                   </button>`
+                    }
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        /* =========================================================
+           GLOBAL SHORTCUTS: CTRL+K & J/K/ENTER/A
+           ========================================================= */
+        document.addEventListener("keydown", (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                const backdrop = document.getElementById("cmdBackdrop");
+                if (backdrop.style.display === "flex") closeCommandPalette();
+                else openCommandPalette();
+                return;
+            }
+
+            if (document.getElementById("cmdBackdrop").style.display === "flex") return;
+            if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+            if (renderedItems.length === 0) return;
+
+            if (e.key.toLowerCase() === "j") {
+                selectedIndex = Math.min(selectedIndex + 1, renderedItems.length - 1);
+                displayAlerts();
+            } else if (e.key.toLowerCase() === "k") {
+                selectedIndex = Math.max(selectedIndex - 1, 0);
+                displayAlerts();
+            } else if (e.key === "Enter" && selectedIndex >= 0) {
+                const item = renderedItems[selectedIndex];
+                openDrawer(item.id, item._groupIds.length);
+            } else if (e.key.toLowerCase() === "a" && selectedIndex >= 0) {
+                const item = renderedItems[selectedIndex];
+                if (!item.acknowledged) acknowledgeBatch(item._groupIds, null);
+            } else if (e.key === "Escape") {
+                closeDrawer();
+            }
+        });
+
+        /* =========================================================
+           DIAGNOSTIC DRAWER + RCA POSTMORTEM + SNOOZE + NOTES
+           ========================================================= */
+        function openDrawer(id, groupCount = 1) {
+            const alert = allAlerts.find(a => Number(a.id) === Number(id));
+            if (!alert) return;
+
+            const acknowledged = alert.acknowledged === true;
+            const sla = getSlaStatus(alert);
+            const esc = getEscalationStatus(alert);
+            const flapping = isResourceFlapping(alert);
+            const runbook = generateRunbook(alert);
+            const correlated = getCorrelatedAlerts(alert);
+            const existingNote = operatorNotes[alert.id] || "";
+
+            document.getElementById("drawerTitle").textContent =
+                `Incident #${alert.id ?? "-"}${groupCount > 1 ? ` (+${groupCount - 1} related)` : ""}`;
+
+            document.getElementById("drawerResource").innerHTML =
+                `<strong>${escapeHTML(getResourceName(alert))}</strong> &bull; ${escapeHTML(alert.alertType || "GENERAL")} &bull; <strong>${sla.text}</strong>` +
+                (esc.escalated ? `<div style="margin-top:6px;color:#dc2626;font-size:12px;font-weight:700;">🚨 Auto-Escalated to IT Head (exceeded ${esc.elapsedMin}m L1 window)</div>` : "") +
+                (flapping ? `<div style="margin-top:4px;color:#9a3412;font-size:12px;font-weight:700;">⚡ Flapping Alert: Repeated state changes detected on this host</div>` : "");
+
+            const correlationHtml = correlated.length > 0
+                ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:12px;color:#b45309;">
+                     <strong>⚡ Blast Radius Correlation:</strong> ${correlated.length} other open alert(s) active on <b>${escapeHTML(getResourceName(alert))}</b> (${correlated.map(c => "#" + c.id).join(", ")}).
+                   </div>`
+                : "";
+
+            document.getElementById("drawerMessage").innerHTML =
+                `${escapeHTML(alert.message || "-")}${correlationHtml}`;
+
+            document.getElementById("drawerRunbook").innerHTML = `
+                <div id="ollamaLiveBox" style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.12);font-size:12px;color:#cbd5e1;">
+                    <em>Checking local Qwen 2.5 AI diagnostics...</em>
+                </div>
+                <strong style="color:#38bdf8; display:block; margin-bottom:4px;">Probable Root Cause:</strong>
+                <p style="margin-bottom:10px;">${escapeHTML(runbook.cause)}</p>
+                <strong style="color:#6ee7b7; display:block; margin-bottom:4px;">Recommended Remediation:</strong>
+                <p>${escapeHTML(runbook.action)}</p>
+                <code>$ ${escapeHTML(runbook.cmd)}</code>
+                <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);">
+                    <label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:5px;text-transform:uppercase;">Operator Investigation Note (Included in RCA &amp; CSV)</label>
+                    <div style="display:flex;gap:6px;">
+                        <input type="text" id="drawerNoteInput" value="${escapeHTML(existingNote)}" placeholder="e.g., Restarted worker & verified metrics..."
+                               style="flex:1;padding:7px 9px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:12px;outline:none;">
+                        <button type="button" onclick="saveOperatorNote(${Number(alert.id)})"
+                                style="background:#38bdf8;color:#0f172a;border:none;padding:7px 11px;border-radius:6px;font-weight:700;font-size:12px;cursor:pointer;">Save</button>
+                    </div>
+                </div>
+            `;
+
+            const actionArea = document.getElementById("drawerActionArea");
+            if (acknowledged) {
+                actionArea.innerHTML = `
+                    <div style="display:grid; grid-template-columns:1fr auto; gap:8px;">
+                        <button class="btn" style="justify-content:center; background:#ecfdf5; color:#065f46;" disabled>✓ Incident Acknowledged</button>
+                        <button type="button" class="mode-btn active" onclick="downloadRcaReport(${Number(alert.id)})">📄 RCA Report</button>
+                    </div>
+                `;
+            } else {
+                actionArea.innerHTML = `
+                    <div style="display:grid; grid-template-columns:1fr auto auto auto; gap:6px;">
+                        <button class="ack-btn" style="padding:11px;" onclick="acknowledgeBatch([${Number(alert.id)}], this, true)">✓ Acknowledge</button>
+                        <button type="button" class="mode-btn" onclick="snoozeAlert(${Number(alert.id)}, 15)" title="Mute 15m">💤 15m</button>
+                        <button type="button" class="mode-btn" onclick="snoozeAlert(${Number(alert.id)}, 60)" title="Mute 1h">💤 1h</button>
+                        <button type="button" class="mode-btn active" onclick="downloadRcaReport(${Number(alert.id)})" title="Download Postmortem RCA">📄 RCA</button>
+                    </div>
+                `;
+            }
+
+            document.getElementById("drawerBackdrop").style.display = "flex";
+            fetchOllamaDiagnosis(alert);
+        }
+
+        function saveOperatorNote(id) {
+            const input = document.getElementById("drawerNoteInput");
+            if (!input) return;
+            const val = input.value.trim();
+            if (val) operatorNotes[id] = val;
+            else delete operatorNotes[id];
+            localStorage.setItem("ums_operator_notes", JSON.stringify(operatorNotes));
+            displayAlerts();
+            input.style.borderColor = "#10b981";
+        }
+
+        function closeDrawer() {
+            document.getElementById("drawerBackdrop").style.display = "none";
+        }
+
+        async function acknowledgeBatch(ids, btnElement, fromDrawer = false) {
+            if (btnElement) {
+                btnElement.disabled = true;
+                btnElement.textContent = "Updating...";
+            }
+            try {
+                await Promise.all(
+                    ids.map(id => fetch(`${API_URL}/${id}/acknowledge`, { method: "PUT" }))
+                );
+                if (fromDrawer) closeDrawer();
+                await loadAlerts();
+            } catch (error) {
+                console.error(error);
+                alert("Unable to acknowledge alert. Check Spring Boot server.");
+                await loadAlerts();
+            }
+        }
+
+        async function acknowledgeAllOpen() {
+            const openIds = allAlerts
+                .filter(a => a.acknowledged !== true && !isAlertSnoozed(a.id) && a.id != null)
+                .map(a => a.id);
+            if (openIds.length === 0) return;
+
+            const btn = document.getElementById("ackAllBtn");
+            btn.disabled = true;
+            btn.textContent = "Updating all...";
+            await acknowledgeBatch(openIds, null);
+        }
+
+        function escapeHTML(value) {
+            return String(value).replace(/[&<>"']/g, char => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+            })[char]);
+        }
+
+        function exportAlertsCSV() {
+            if (renderedItems.length === 0) {
+                alert("No alerts available to export.");
+                return;
+            }
+            const headers = ["ID", "Resource", "Alert Type", "Severity", "Escalation", "Flapping", "SLA Status", "Message", "Operator Note", "Status"];
+            const rows = renderedItems.map(a => [
+                a.id ?? "-",
+                getResourceName(a),
+                a.alertType || "-",
+                getNormalizedSeverity(a.severity),
+                getEscalationStatus(a).escalated ? "IT_HEAD" : "L1_OPERATOR",
+                isResourceFlapping(a) ? "YES" : "NO",
+                getSlaStatus(a).text,
+                a.message || "-",
+                operatorNotes[a.id] || "-",
+                a.acknowledged === true ? "Acknowledged" : (isAlertSnoozed(a.id) ? "Snoozed" : "Open")
+            ]);
+            const csv = [headers, ...rows]
+                .map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(","))
+                .join("\r\n");
+            downloadFile("\uFEFF" + csv, "text/csv;charset=utf-8;", `Incidents_Audit_${new Date().toISOString().slice(0, 10)}.csv`);
+        }
+
+        function exportAlertsJSON() {
+            if (renderedItems.length === 0) {
+                alert("No alerts available to export.");
+                return;
+            }
+            const enriched = renderedItems.map(a => ({
+                ...a,
+                escalationTier: getEscalationStatus(a).tier,
+                flapping: isResourceFlapping(a),
+                slaStatus: getSlaStatus(a).text,
+                operatorNote: operatorNotes[a.id] || null
+            }));
+            downloadFile(JSON.stringify(enriched, null, 2), "application/json", `Incidents_Audit_${new Date().toISOString().slice(0, 10)}.json`);
+        }
+
+        function downloadFile(content, mime, filename) {
+            const blob = new Blob([content], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        loadAlerts();
+    </script>
+
+</body>
+
+</html>

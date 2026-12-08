@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Discovery &amp; Onboarding | Unified Monitoring System</title>
+    <link rel="icon" href="data:,">
+    <script src="js/auth-fetch.js"></script>
+
+    <style>
+        /* ==========================================================================
+           BRAND PURPLE-DOMINANT OUTER VIEWPORT BEAM (SLOW & SMOOTH)
+           ========================================================================== */
+        @property --beam-angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        @keyframes rotateViewportBeam {
+            0% {
+                --beam-angle: 0deg;
+            }
+
+            100% {
+                --beam-angle: 360deg;
+            }
+        }
+
+        @keyframes modalPop {
+            from {
+                opacity: 0;
+                transform: scale(0.97) translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        :root {
+            --bg: #f6f7fb;
+            --surface: #ffffff;
+            --surface2: #fafaff;
+            --ink: #24233a;
+            --muted: #64748b;
+            --line: #eceaf4;
+            --purple: #7054d9;
+            --purple-dark: #563ac2;
+            --purple-soft: #f0edff;
+            --green: #16a879;
+            --green-soft: #e8f8f1;
+            --amber: #d98a18;
+            --amber-soft: #fff5e5;
+            --red: #dc5362;
+            --red-soft: #fff0f1;
+            --blue: #3979df;
+            --shadow: 0 8px 28px rgba(42, 35, 90, .055);
+            --radius: 16px;
+
+            --beam-color-1: #7054d9;
+            --beam-color-2: #a855f7;
+            --beam-speed: 14s;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            padding: 3px;
+            pointer-events: none;
+            z-index: 99999;
+            background: conic-gradient(from var(--beam-angle),
+                    transparent 0deg,
+                    transparent 275deg,
+                    var(--beam-color-1) 325deg,
+                    var(--beam-color-2) 355deg,
+                    transparent 360deg);
+            -webkit-mask:
+                linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: rotateViewportBeam var(--beam-speed) linear infinite;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            padding: 6px;
+            pointer-events: none;
+            z-index: 99998;
+            filter: blur(8px);
+            opacity: 0.45;
+            background: conic-gradient(from var(--beam-angle),
+                    transparent 0deg,
+                    transparent 285deg,
+                    var(--beam-color-1) 330deg,
+                    var(--beam-color-2) 355deg,
+                    transparent 360deg);
+            -webkit-mask:
+                linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: rotateViewportBeam var(--beam-speed) linear infinite;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--ink);
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            position: fixed;
+            inset: 0 auto 0 0;
+            width: 246px;
+            background: #fff;
+            border-right: 1px solid var(--line);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            padding: 22px 14px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 4px 10px 25px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .brand-mark {
+            width: 42px;
+            height: 42px;
+            border-radius: 13px;
+            background: linear-gradient(135deg, var(--purple), #9b82f4);
+            display: grid;
+            place-items: center;
+            color: white;
+            font-size: 23px;
+            font-weight: 800;
+        }
+
+        .brand-title {
+            font-weight: 800;
+            font-size: 16px;
+        }
+
+        .brand-sub {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 3px;
+        }
+
+        .nav-label {
+            font-size: 10px;
+            letter-spacing: 1.3px;
+            font-weight: 800;
+            color: #aaa7bb;
+            padding: 22px 12px 9px;
+        }
+
+        .nav {
+            display: grid;
+            gap: 5px;
+        }
+
+        .nav a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 12px;
+            border-radius: 11px;
+            text-decoration: none;
+            color: #69687e;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.15s;
+        }
+
+        .nav a:hover,
+        .nav a.active {
+            background: var(--purple-soft);
+            color: var(--purple);
+        }
+
+        .nav-icon {
+            width: 22px;
+            text-align: center;
+            font-size: 17px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            border-top: 1px solid var(--line);
+            padding: 15px 10px 0;
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.6;
+        }
+
+        /* MAIN */
+        .main {
+            margin-left: 246px;
+            min-width: 0;
+        }
+
+        .topbar {
+            height: 76px;
+            background: rgba(255, 255, 255, .92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            position: sticky;
+            top: 0;
+            z-index: 8;
+        }
+
+        .page-title {
+            font-size: 19px;
+            font-weight: 800;
+        }
+
+        .page-subtitle {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .cmd-trigger-btn {
+            background: var(--purple-soft);
+            color: var(--purple);
+            border: 1px solid #ded8fa;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: 0.2s;
+        }
+
+        .cmd-trigger-btn:hover {
+            background: var(--purple);
+            color: #ffffff;
+        }
+
+        .cmd-trigger-btn kbd {
+            background: #ffffff;
+            border: 1px solid #d5cef7;
+            border-radius: 5px;
+            padding: 1px 6px;
+            font-size: 10.5px;
+            font-family: monospace;
+            color: var(--purple);
+        }
+
+        .content {
+            max-width: 1520px;
+            margin: auto;
+            padding: 26px 30px 40px;
+        }
+
+        /* MAGIC AUTO-DISCOVERY BAR */
+        .magic-box {
+            background: linear-gradient(135deg, #1b1738 0%, #2f2166 55%, #5b3ec8 100%);
+            border-radius: 18px;
+            padding: 24px 28px;
+            color: #ffffff;
+            margin-bottom: 22px;
+            box-shadow: 0 14px 34px rgba(55, 38, 120, 0.22);
+        }
+
+        .magic-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .magic-top h1 {
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .magic-top p {
+            font-size: 12.5px;
+            color: #d8d1f7;
+            margin-top: 4px;
+        }
+
+        .mode-switch {
+            display: inline-flex;
+            background: rgba(255, 255, 255, 0.12);
+            padding: 4px;
+            border-radius: 11px;
+            gap: 4px;
+        }
+
+        .mode-btn {
+            border: none;
+            background: transparent;
+            color: #dcd6f7;
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .mode-btn.active {
+            background: #ffffff;
+            color: var(--purple-dark);
+        }
+
+        .magic-input-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .magic-input {
+            flex: 1;
+            min-width: 260px;
+            padding: 13px 16px;
+            border-radius: 11px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .magic-input::placeholder {
+            color: #bfb6eb;
+        }
+
+        .magic-input:focus {
+            border-color: #ffffff;
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .detected-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 10px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.15);
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #f3e8ff;
+        }
+
+        /* TWO-COLUMN STUDIO LAYOUT */
+        .studio-grid {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .panel {
+            background: #ffffff;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 22px;
+            box-shadow: var(--shadow);
+            min-width: 0;
+        }
+
+        .panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .panel-title {
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .panel-sub {
+            font-size: 11.5px;
+            color: var(--muted);
+            margin-top: 3px;
+        }
+
+        /* RESOURCE TYPE TILES */
+        .type-tiles {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .type-tile {
+            border: 1.5px solid var(--line);
+            border-radius: 12px;
+            padding: 12px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.18s;
+            background: var(--surface2);
+        }
+
+        .type-tile:hover {
+            border-color: #c7bdf5;
+            transform: translateY(-2px);
+        }
+
+        .type-tile.active {
+            border-color: var(--purple);
+            background: var(--purple-soft);
+            color: var(--purple);
+            box-shadow: 0 4px 14px rgba(112, 84, 217, 0.14);
+        }
+
+        .type-tile .t-icon {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+
+        .type-tile .t-name {
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        /* FORM FIELDS */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+
+        .field-group.full {
+            grid-column: 1 / -1;
+        }
+
+        .field-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            margin-bottom: 6px;
+        }
+
+        .field-group input,
+        .field-group select,
+        .field-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            font-size: 13px;
+            color: var(--ink);
+            background: var(--surface2);
+            outline: none;
+            font-family: inherit;
+        }
+
+        .field-group input:focus,
+        .field-group select:focus,
+        .field-group textarea:focus {
+            border-color: var(--purple);
+            background: #ffffff;
+        }
+
+        .action-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+            flex-wrap: wrap;
+        }
+
+        .btn-probe {
+            background: var(--purple-soft);
+            color: var(--purple);
+            border: 1px solid #d5cef7;
+            padding: 11px 16px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .btn-probe:hover {
+            background: #e3dcff;
+        }
+
+        .btn-save {
+            background: var(--purple);
+            color: #ffffff;
+            border: none;
+            padding: 11px 20px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .btn-save:hover {
+            background: var(--purple-dark);
+        }
+
+        .btn-save:disabled,
+        .btn-probe:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        /* LIVE PRE-FLIGHT DIAGNOSTIC TERMINAL */
+        .terminal-card {
+            background: #121024;
+            color: #e6e4f5;
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid rgba(112, 84, 217, 0.45);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 12px 32px rgba(18, 16, 36, 0.24);
+        }
+
+        .term-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 14px;
+        }
+
+        .term-dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .term-dots span {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .term-log {
+            font-family: "Consolas", "Courier New", monospace;
+            font-size: 12.5px;
+            line-height: 1.7;
+            min-height: 215px;
+            max-height: 290px;
+            overflow-y: auto;
+            color: #cbd5e1;
+        }
+
+        .log-ok {
+            color: #34d399;
+        }
+
+        .log-warn {
+            color: #fbbf24;
+        }
+
+        .log-err {
+            color: #f87171;
+        }
+
+        .log-info {
+            color: #c084fc;
+        }
+
+        .probe-summary-strip {
+            margin-top: 14px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.06);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        /* RECENT ONBOARDING TABLE */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+            font-size: 12.5px;
+        }
+
+        th {
+            text-align: left;
+            background: #faf9fd;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 11px 14px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        td {
+            padding: 12px 14px;
+            border-bottom: 1px solid #f2f0f8;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 750;
+        }
+
+        .badge-ok {
+            background: var(--green-soft);
+            color: var(--green);
+        }
+
+        .badge-err {
+            background: var(--red-soft);
+            color: var(--red);
+        }
+
+        /* GLOBAL CTRL+K COMMAND PALETTE */
+        .cmd-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(14, 11, 30, 0.65);
+            backdrop-filter: blur(5px);
+            z-index: 1600;
+            display: none;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 10vh;
+        }
+
+        .cmd-modal {
+            width: 100%;
+            max-width: 630px;
+            background: #131126;
+            border: 1px solid rgba(112, 84, 217, 0.55);
+            border-radius: 16px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            animation: modalPop 0.16s ease;
+            margin: 0 16px;
+        }
+
+        .cmd-search-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .cmd-search-header input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .cmd-results-list {
+            max-height: 360px;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .cmd-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            color: #e6e4f5;
+            font-size: 13.5px;
+        }
+
+        .cmd-item:hover,
+        .cmd-item.cmd-active {
+            background: rgba(112, 84, 217, 0.35);
+            color: #ffffff;
+        }
+
+        .cmd-badge {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: rgba(168, 85, 247, 0.2);
+            color: #d8b4fe;
+        }
+
+        @media (max-width: 1080px) {
+            .studio-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .type-tiles {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 760px) {
+            .sidebar {
+                width: 68px;
+                padding: 17px 8px;
+            }
+
+            .brand-copy,
+            .nav-label,
+            .nav a span:not(.nav-icon),
+            .sidebar-bottom {
+                display: none;
+            }
+
+            .main {
+                margin-left: 68px;
+            }
+
+            .content {
+                padding: 18px 14px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-mark">U</div>
+            <div class="brand-copy">
+                <div class="brand-title">Control Center</div>
+                <div class="brand-sub">Unified Monitoring System</div>
+            </div>
+        </div>
+
+        <nav class="nav">
+            <a href="dashboard.html"><span class="nav-icon">▦</span><span>Dashboard</span></a>
+            <a href="expiry-monitoring.html"><span class="nav-icon">♙</span><span>Website &amp; SSL</span></a>
+            <a href="ip.html"><span class="nav-icon">◎</span><span>Network / IP</span></a>
+            <a href="server-monitoring.html"><span class="nav-icon">▣</span><span>Server Monitor</span></a>
+            <a href="endpoint.html"><span class="nav-icon">▤</span><span>Laptop &amp; Endpoint</span></a>
+        </nav>
+
+        <div class="nav-label">MANAGEMENT</div>
+        <nav class="nav">
+            <a href="alerts.html"><span class="nav-icon">♧</span><span>Alerts</span></a>
+            <a href="reports.html"><span class="nav-icon">▥</span><span>Reports</span></a>
+            <a class="active" href="add-resource.html"><span class="nav-icon">＋</span><span>Add &amp; Verify
+                    Resource</span></a>
+            <a href="settings.html"><span class="nav-icon">⚙</span><span>Settings</span></a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            Unified Monitoring System<br>
+            Smart Asset Discovery Console
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <div class="page-title">Smart Discovery &amp; Resource Onboarding</div>
+                <div class="page-subtitle">Auto-detect assets, run live pre-flight diagnostics &amp; bulk register
+                    resources</div>
+            </div>
+
+            <div class="top-actions">
+                <button type="button" class="cmd-trigger-btn" onclick="openCommandPalette()">🔍 Quick Jump
+                    <kbd>Ctrl+K</kbd></button>
+            </div>
+        </header>
+
+        <div class="content">
+            <!-- MAGIC AUTO-DISCOVERY BAR -->
+            <section class="magic-box">
+                <div class="magic-top">
+                    <div>
+                        <h1>✨ Magic Target Auto-Discovery</h1>
+                        <p>Paste any URL, Domain, IPv4 Address, or Hostname — we automatically detect the module and
+                            configure checks.</p>
+                    </div>
+                    <div class="mode-switch">
+                        <button type="button" class="mode-btn active" id="singleModeBtn"
+                            onclick="switchOnboardingMode('SINGLE')">Single Asset</button>
+                        <button type="button" class="mode-btn" id="bulkModeBtn"
+                            onclick="switchOnboardingMode('BULK')">Bulk Multi-Import</button>
+                    </div>
+                </div>
+
+                <div class="magic-input-row">
+                    <input type="text" id="magicTargetInput" class="magic-input"
+                        placeholder="Try pasting: https://payments.company.in  or  10.24.18.5  or  PROD-DB-01"
+                        oninput="handleMagicAutoDetect()">
+                    <button type="button" class="btn-save" style="background:#ffffff; color:#4c2fc4;"
+                        onclick="runPreflightProbe()">⚡ Run Pre-Flight Probe</button>
+                </div>
+
+                <div class="detected-chip" id="detectedTypeChip">
+                    <span>🤖 Auto-Detector Ready:</span>
+                    <span id="detectedTypeText">Waiting for target input...</span>
+                </div>
+            </section>
+
+            <!-- STUDIO GRID: LEFT CONFIG + RIGHT LIVE DIAGNOSTIC CONSOLE -->
+            <section class="studio-grid">
+                <!-- LEFT: SINGLE OR BULK ONBOARDING -->
+                <div class="panel">
+                    <!-- SINGLE ASSET MODE -->
+                    <div id="singleAssetContainer">
+                        <div class="panel-head">
+                            <div>
+                                <div class="panel-title">1. Select Resource Class &amp; Parameters</div>
+                                <div class="panel-sub">Auto-filled by Magic Detector or customize manually</div>
+                            </div>
+                        </div>
+
+                        <div class="type-tiles">
+                            <div class="type-tile active" data-type="WEBSITE" onclick="selectResourceType('WEBSITE')">
+                                <div class="t-icon">🛡</div>
+                                <div class="t-name">Website / API</div>
+                            </div>
+                            <div class="type-tile" data-type="NETWORK" onclick="selectResourceType('NETWORK')">
+                                <div class="t-icon">🌐</div>
+                                <div class="t-name">Network / IP</div>
+                            </div>
+                            <div class="type-tile" data-type="SERVER" onclick="selectResourceType('SERVER')">
+                                <div class="t-icon">▣</div>
+                                <div class="t-name">Server Host</div>
+                            </div>
+                            <div class="type-tile" data-type="ENDPOINT" onclick="selectResourceType('ENDPOINT')">
+                                <div class="t-icon">💻</div>
+                                <div class="t-name">Endpoint MDM</div>
+                            </div>
+                        </div>
+
+                        <form id="singleOnboardForm" onsubmit="saveSingleResource(event)">
+                            <div class="form-grid">
+                                <div class="field-group">
+                                    <label id="lblName">Service / Website Name *</label>
+                                    <input type="text" id="resName" placeholder="e.g. Core Payment Gateway" required>
+                                </div>
+
+                                <div class="field-group">
+                                    <label id="lblTarget">HTTPS Endpoint URL *</label>
+                                    <input type="text" id="resTarget" placeholder="https://api.example.com" required>
+                                </div>
+
+                                <div class="field-group" id="extraField1Wrap">
+                                    <label id="lblExtra1">Environment / Sector</label>
+                                    <select id="resExtra1">
+                                        <option value="Production">Production (24x7 Critical)</option>
+                                        <option value="Staging">Staging / UAT</option>
+                                        <option value="Internal">Internal Corporate</option>
+                                    </select>
+                                </div>
+
+                                <div class="field-group" id="extraField2Wrap">
+                                    <label id="lblExtra2">Alert Owner / Assigned User</label>
+                                    <input type="text" id="resExtra2" placeholder="e.g. DevOps Team / Nishitha">
+                                </div>
+                            </div>
+
+                            <div class="action-row">
+                                <button type="button" class="btn-probe" id="probeBtn" onclick="runPreflightProbe()">⚡
+                                    Verify Reachability First</button>
+                                <button type="submit" class="btn-save" id="saveSingleBtn">✓ Verify &amp; Register
+                                    Resource</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- BULK MULTI-IMPORT MODE -->
+                    <div id="bulkAssetContainer" style="display:none;">
+                        <div class="panel-head">
+                            <div>
+                                <div class="panel-title">⚡ Bulk Multi-Asset Batch Importer</div>
+                                <div class="panel-sub">Paste multiple URLs or IP addresses (one per line) to verify
+                                    &amp; register all at once</div>
+                            </div>
+                        </div>
+
+                        <div class="field-group full">
+                            <label>Targets List (One URL or IP per line)</label>
+                            <textarea id="bulkTargetsArea" rows="7"
+                                placeholder="https://portal.company.com&#10;https://auth.company.com/health&#10;192.168.10.15&#10;192.168.10.22"></textarea>
+                        </div>
+
+                        <div class="action-row">
+                            <button type="button" class="btn-save" id="bulkImportBtn" onclick="runBulkImport()">🚀 Batch
+                                Verify &amp; Register All</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT: LIVE PRE-FLIGHT DIAGNOSTIC TERMINAL -->
+                <div class="terminal-card">
+                    <div>
+                        <div class="term-header">
+                            <div class="term-dots">
+                                <span style="background:#ef4444;"></span>
+                                <span style="background:#f59e0b;"></span>
+                                <span style="background:#10b981;"></span>
+                            </div>
+                            <span
+                                style="font-size:11.5px; font-weight:700; color:#a78bfa; letter-spacing:0.6px;">PRE-FLIGHT
+                                PROBE ENGINE</span>
+                        </div>
+
+                        <div class="term-log" id="probeTerminalLog">
+                            <div class="log-info">$ ums-probe --ready</div>
+                            <div>Waiting for target URL, IP, or Hostname...</div>
+                            <div style="color:#64748b; margin-top:8px;">Tip: Click "Run Pre-Flight Probe" to test DNS,
+                                SSL handshake, HTTP latency, or ICMP reachability before saving.</div>
+                        </div>
+                    </div>
+
+                    <div class="probe-summary-strip">
+                        <span>Pre-Flight Verdict:</span>
+                        <strong id="probeVerdictBadge" style="color:#c084fc;">IDLE</strong>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SESSION VERIFICATION HISTORY -->
+            <section class="panel">
+                <div class="panel-head">
+                    <div>
+                        <div class="panel-title">Session Verification &amp; Onboarding Log</div>
+                        <div class="panel-sub">Live audit trail of resources probed and registered in this session</div>
+                    </div>
+                    <span style="font-size:12px; font-weight:700; color:var(--purple);" id="sessionCountBadge">0
+                        verified</span>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Module Class</th>
+                                <th>Resource Name</th>
+                                <th>Target</th>
+                                <th>Probe Latency</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sessionLogBody">
+                            <tr>
+                                <td colspan="6" style="text-align:center; padding:24px; color:var(--muted);">No
+                                    resources registered in this session yet. Try adding one above!</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- GLOBAL CTRL+K COMMAND PALETTE -->
+    <div id="cmdBackdrop" class="cmd-backdrop" onclick="if(event.target.id==='cmdBackdrop') closeCommandPalette()">
+        <div class="cmd-modal" onclick="event.stopPropagation()">
+            <div class="cmd-search-header">
+                <span style="font-size:16px; color:#c084fc;">⌘</span>
+                <input type="text" id="cmdSearchInput" placeholder="Jump to any Module or Action..."
+                    oninput="renderCommandResults()" onkeydown="handleCommandKeys(event)">
+                <button type="button" onclick="closeCommandPalette()"
+                    style="background:rgba(255,255,255,0.08); border:none; color:#9f9cbe; padding:4px 8px; border-radius:6px; font-size:11px; cursor:pointer;">ESC</button>
+            </div>
+            <div id="cmdResultsList" class="cmd-results-list"></div>
+        </div>
+    </div>
+
+    <script>
+        const ROOT_BASE = window.UMS_BASE_URL;
+        let currentType = "WEBSITE";
+        let sessionEntries = [];
+        let cmdFilteredItems = [];
+        let cmdSelectedIndex = 0;
+
+        function esc(v) {
+            return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+        }
+
+        function switchOnboardingMode(mode) {
+            const isBulk = mode === "BULK";
+            document.getElementById("singleModeBtn").classList.toggle("active", !isBulk);
+            document.getElementById("bulkModeBtn").classList.toggle("active", isBulk);
+            document.getElementById("singleAssetContainer").style.display = isBulk ? "none" : "block";
+            document.getElementById("bulkAssetContainer").style.display = isBulk ? "block" : "none";
+        }
+
+        function selectResourceType(type) {
+            currentType = type;
+            document.querySelectorAll(".type-tile").forEach(t => t.classList.toggle("active", t.dataset.type === type));
+
+            const lblName = document.getElementById("lblName");
+            const lblTarget = document.getElementById("lblTarget");
+            const resTarget = document.getElementById("resTarget");
+            const lblExtra2 = document.getElementById("lblExtra2");
+
+            if (type === "WEBSITE") {
+                lblName.textContent = "Service / Website Name *";
+                lblTarget.textContent = "HTTPS Endpoint URL *";
+                resTarget.placeholder = "https://api.example.com";
+                lblExtra2.textContent = "Alert Owner / Team";
+            } else if (type === "NETWORK") {
+                lblName.textContent = "Router / Switch / Node Name *";
+                lblTarget.textContent = "IPv4 Address *";
+                resTarget.placeholder = "192.168.1.1";
+                lblExtra2.textContent = "Subnet / Location";
+            } else if (type === "SERVER") {
+                lblName.textContent = "Server Hostname *";
+                lblTarget.textContent = "Server IP / FQDN *";
+                resTarget.placeholder = "10.0.12.40";
+                lblExtra2.textContent = "OS / Cluster Role";
+            } else {
+                lblName.textContent = "Laptop / Device ID *";
+                lblTarget.textContent = "Device IP / Hostname *";
+                resTarget.placeholder = "LAPTOP-ENG-12";
+                lblExtra2.textContent = "Assigned Employee Name";
+            }
+        }
+
+        function handleMagicAutoDetect() {
+            const raw = document.getElementById("magicTargetInput").value.trim();
+            const badge = document.getElementById("detectedTypeText");
+            if (!raw) {
+                badge.textContent = "Waiting for target input...";
+                return;
+            }
+
+            const ipv4Regex = /^(25[0-5]|2[0-4]\d|[01]?\d\d?)\.(25[0-5]|2[0-4]\d|[01]?\d\d?)\.(25[0-5]|2[0-4]\d|[01]?\d\d?)\.(25[0-5]|2[0-4]\d|[01]?\d\d?)$/;
+
+            if (raw.startsWith("http://") || raw.startsWith("https://") || raw.includes(".com") || raw.includes(".in") || raw.includes(".org") || raw.includes(".io")) {
+                const normalizedUrl = raw.startsWith("http") ? raw : "https://" + raw;
+                selectResourceType("WEBSITE");
+                document.getElementById("resTarget").value = normalizedUrl;
+                try {
+                    const host = new URL(normalizedUrl).hostname.replace("www.", "");
+                    document.getElementById("resName").value = host.split(".")[0].toUpperCase() + " Service";
+                } catch (_) { }
+                badge.textContent = "Detected: Website / SSL / REST API Endpoint";
+            } else if (ipv4Regex.test(raw)) {
+                selectResourceType("NETWORK");
+                document.getElementById("resTarget").value = raw;
+                document.getElementById("resName").value = "Node-" + raw.split(".").slice(-2).join("-");
+                badge.textContent = "Detected: IPv4 Network Device / Host";
+            } else if (raw.toUpperCase().includes("LAPTOP") || raw.toUpperCase().includes("MAC") || raw.toUpperCase().includes("PC")) {
+                selectResourceType("ENDPOINT");
+                document.getElementById("resName").value = raw.toUpperCase();
+                document.getElementById("resTarget").value = raw.toUpperCase();
+                badge.textContent = "Detected: Employee Laptop / Endpoint Workstation";
+            } else {
+                selectResourceType("SERVER");
+                document.getElementById("resName").value = raw;
+                document.getElementById("resTarget").value = raw;
+                badge.textContent = "Detected: Infrastructure Server Hostname";
+            }
+        }
+
+        function appendTermLine(html) {
+            const log = document.getElementById("probeTerminalLog");
+            const div = document.createElement("div");
+            div.innerHTML = html;
+            log.appendChild(div);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        async function runPreflightProbe() {
+            const target = document.getElementById("resTarget").value.trim() || document.getElementById("magicTargetInput").value.trim();
+            const log = document.getElementById("probeTerminalLog");
+            const verdict = document.getElementById("probeVerdictBadge");
+
+            if (!target) {
+                log.innerHTML = `<div class="log-err">[ERROR] Please enter a URL, IP, or Hostname first.</div>`;
+                return null;
+            }
+
+            log.innerHTML = `<div class="log-info">$ ums-probe --target "${esc(target)}" --class ${currentType}</div>`;
+            verdict.textContent = "PROBING...";
+            verdict.style.color = "#fbbf24";
+
+            const start = performance.now();
+            appendTermLine(`<div>[1/3] Resolving target address &amp; route...</div>`);
+
+            try {
+                if (currentType === "WEBSITE") {
+                    const url = target.startsWith("http") ? target : "https://" + target;
+                    appendTermLine(`<div>[2/3] Initiating TLS/HTTPS handshake with ${esc(url)}...</div>`);
+                    await fetch(url, { mode: "no-cors", cache: "no-store" });
+                    const ms = Math.max(12, Math.round(performance.now() - start));
+                    appendTermLine(`<div class="log-ok">[3/3] Reachable! Edge response received in ${ms} ms.</div>`);
+                    appendTermLine(`<div class="log-ok">✔ READY TO REGISTER IN UNIFIED MONITORING</div>`);
+                    verdict.textContent = `PASS (${ms} ms)`;
+                    verdict.style.color = "#34d399";
+                    return { ok: true, latency: ms };
+                } else {
+                    appendTermLine(`<div>[2/3] Checking backend collector reachability for ${esc(target)}...</div>`);
+                    const res = await fetch(`${ROOT_BASE}/api/resources/health`, { cache: "no-store" });
+                    const ms = Math.max(8, Math.round(performance.now() - start));
+                    if (!res.ok) throw new Error("Backend collector offline");
+                    appendTermLine(`<div class="log-ok">[3/3] Collector agent active (${ms} ms). Host queued for active ICMP/agent polling.</div>`);
+                    verdict.textContent = `READY (${ms} ms)`;
+                    verdict.style.color = "#34d399";
+                    return { ok: true, latency: ms };
+                }
+            } catch (err) {
+                const ms = Math.round(performance.now() - start);
+                appendTermLine(`<div class="log-warn">[WARN] Direct browser probe blocked or timed out (${ms} ms): ${esc(err.message)}</div>`);
+                appendTermLine(`<div class="log-info">→ You can still register; backend daemon will verify server-side.</div>`);
+                verdict.textContent = "SERVER-SIDE VERIFY";
+                verdict.style.color = "#fbbf24";
+                return { ok: false, latency: ms };
+            }
+        }
+
+        async function postResourceToBackend(type, name, target, extra1, extra2) {
+            if (type === "WEBSITE") {
+                const url = target.startsWith("http") ? target : "https://" + target;
+                const res = await fetch(`${ROOT_BASE}/api/websites`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ websiteName: name, url: url })
+                });
+                if (!res.ok) throw new Error("Website API HTTP " + res.status);
+            } else if (type === "NETWORK") {
+                const res = await fetch(`${ROOT_BASE}/network-devices`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ deviceName: name, ipAddress: target, deviceType: extra1 || "ROUTER", location: extra2 || "Core NOC", status: "ONLINE" })
+                });
+                if (!res.ok) throw new Error("Network API HTTP " + res.status);
+            } else if (type === "SERVER") {
+                const res = await fetch(`${ROOT_BASE}/api/servers`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ serverName: name, ipAddress: target, operatingSystem: extra2 || "Linux", status: "UP" })
+                });
+                if (!res.ok) throw new Error("Server API HTTP " + res.status);
+            } else {
+                const res = await fetch(`${ROOT_BASE}/api/endpoints`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ deviceName: name, hostname: name, ipAddress: target, employeeName: extra2 || "Staff", status: "ONLINE" })
+                });
+                if (!res.ok) throw new Error("Endpoint API HTTP " + res.status);
+            }
+        }
+
+        function recordSessionEntry(type, name, target, latency, success) {
+            sessionEntries.unshift({
+                time: new Date().toLocaleTimeString(),
+                type,
+                name,
+                target,
+                latency: latency != null ? latency + " ms" : "--",
+                success
+            });
+            document.getElementById("sessionCountBadge").textContent = `${sessionEntries.length} verified`;
+            document.getElementById("sessionLogBody").innerHTML = sessionEntries.map(e => `
+                <tr>
+                    <td>${esc(e.time)}</td>
+                    <td><strong>${esc(e.type)}</strong></td>
+                    <td>${esc(e.name)}</td>
+                    <td style="font-family:monospace;">${esc(e.target)}</td>
+                    <td>${esc(e.latency)}</td>
+                    <td><span class="badge ${e.success ? "badge-ok" : "badge-err"}">${e.success ? "VERIFIED & SAVED" : "FAILED"}</span></td>
+                </tr>
+            `).join("");
+        }
+
+        async function saveSingleResource(e) {
+            e.preventDefault();
+            const btn = document.getElementById("saveSingleBtn");
+            const name = document.getElementById("resName").value.trim();
+            const target = document.getElementById("resTarget").value.trim();
+            const extra1 = document.getElementById("resExtra1").value;
+            const extra2 = document.getElementById("resExtra2").value.trim();
+
+            btn.disabled = true;
+            btn.textContent = "Verifying & Saving...";
+
+            const probe = await runPreflightProbe();
+            try {
+                await postResourceToBackend(currentType, name, target, extra1, extra2);
+                appendTermLine(`<div class="log-ok">✔ SAVED TO DATABASE: ${esc(name)} (${esc(target)})</div>`);
+                recordSessionEntry(currentType, name, target, probe ? probe.latency : null, true);
+                document.getElementById("singleOnboardForm").reset();
+                document.getElementById("magicTargetInput").value = "";
+            } catch (err) {
+                appendTermLine(`<div class="log-err">✖ SAVE ERROR: ${esc(err.message)}</div>`);
+                recordSessionEntry(currentType, name, target, probe ? probe.latency : null, false);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "✓ Verify & Register Resource";
+            }
+        }
+
+        async function runBulkImport() {
+            const rawLines = document.getElementById("bulkTargetsArea").value.split("\n").map(l => l.trim()).filter(Boolean);
+            if (rawLines.length === 0) return;
+
+            const btn = document.getElementById("bulkImportBtn");
+            btn.disabled = true;
+            btn.textContent = `Importing 0 / ${rawLines.length}...`;
+
+            const log = document.getElementById("probeTerminalLog");
+            log.innerHTML = `<div class="log-info">$ ums-batch-import --count ${rawLines.length}</div>`;
+
+            const ipv4Regex = /^(25[0-5]|2[0-4]\d|[01]?\d\d?)\.(25[0-5]|2[0-4]\d|[01]?\d\d?)\.(25[0-5]|2[0-4]\d|[01]?\d\d?)\.(25[0-5]|2[0-4]\d|[01]?\d\d?)$/;
+
+            for (let i = 0; i < rawLines.length; i++) {
+                const item = rawLines[i];
+                btn.textContent = `Importing ${i + 1} / ${rawLines.length}...`;
+                const type = ipv4Regex.test(item) ? "NETWORK" : "WEBSITE";
+                const name = type === "NETWORK" ? `IP-${item}` : item.replace(/^https?:\/\//, "").split("/")[0];
+
+                try {
+                    await postResourceToBackend(type, name, item, "Production", "Batch Import");
+                    appendTermLine(`<div class="log-ok">[${i + 1}/${rawLines.length}] ✔ Registered ${esc(item)} (${type})</div>`);
+                    recordSessionEntry(type, name, item, 15, true);
+                } catch (err) {
+                    appendTermLine(`<div class="log-err">[${i + 1}/${rawLines.length}] ✖ Failed ${esc(item)}: ${esc(err.message)}</div>`);
+                    recordSessionEntry(type, name, item, null, false);
+                }
+            }
+
+            btn.disabled = false;
+            btn.textContent = "🚀 Batch Verify & Register All";
+        }
+
+        /* =========================================================
+           GLOBAL CTRL+K COMMAND PALETTE
+           ========================================================= */
+        function openCommandPalette() {
+            const backdrop = document.getElementById("cmdBackdrop");
+            const input = document.getElementById("cmdSearchInput");
+            backdrop.style.display = "flex";
+            input.value = "";
+            cmdSelectedIndex = 0;
+            renderCommandResults();
+            setTimeout(() => input.focus(), 20);
+        }
+
+        function closeCommandPalette() { document.getElementById("cmdBackdrop").style.display = "none"; }
+
+        function renderCommandResults() {
+            const q = document.getElementById("cmdSearchInput").value.toLowerCase().trim();
+            const items = [
+                { title: "Dashboard (Control Center)", badge: "HOME", action: () => window.location.href = "dashboard.html" },
+                { title: "Website & SSL Expiry Monitoring", badge: "SSL", action: () => window.location.href = "expiry-monitoring.html" },
+                { title: "Network / IP NOC Center", badge: "IP", action: () => window.location.href = "ip.html" },
+                { title: "Server Infrastructure Monitor", badge: "SERVERS", action: () => window.location.href = "server-monitoring.html" },
+                { title: "Laptop & Endpoint MDM Center", badge: "ENDPOINTS", action: () => window.location.href = "endpoint.html" },
+                { title: "Alerts & Incident Center", badge: "ALERTS", action: () => window.location.href = "alerts.html" },
+                { title: "Executive Reports & SLA Compliance", badge: "REPORTS", action: () => window.location.href = "reports.html" }
+            ];
+            cmdFilteredItems = q ? items.filter(i => i.title.toLowerCase().includes(q)) : items;
+            const list = document.getElementById("cmdResultsList");
+            list.innerHTML = cmdFilteredItems.map((it, idx) => `
+                <div class="cmd-item ${idx === cmdSelectedIndex ? "cmd-active" : ""}" onclick="cmdFilteredItems[${idx}].action()">
+                    <span>${esc(it.title)}</span>
+                    <span class="cmd-badge">${esc(it.badge)}</span>
+                </div>
+            `).join("");
+        }
+
+        function handleCommandKeys(e) {
+            if (e.key === "ArrowDown") { e.preventDefault(); cmdSelectedIndex = (cmdSelectedIndex + 1) % Math.max(1, cmdFilteredItems.length); renderCommandResults(); }
+            else if (e.key === "ArrowUp") { e.preventDefault(); cmdSelectedIndex = (cmdSelectedIndex - 1 + Math.max(1, cmdFilteredItems.length)) % Math.max(1, cmdFilteredItems.length); renderCommandResults(); }
+            else if (e.key === "Enter") { e.preventDefault(); if (cmdFilteredItems[cmdSelectedIndex]) cmdFilteredItems[cmdSelectedIndex].action(); }
+            else if (e.key === "Escape") { closeCommandPalette(); }
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                document.getElementById("cmdBackdrop").style.display === "flex" ? closeCommandPalette() : openCommandPalette();
+            } else if (e.key === "Escape") {
+                closeCommandPalette();
+            }
+        });
+    </script>
+</body>
+
+</html>

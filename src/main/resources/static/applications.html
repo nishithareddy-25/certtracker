@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Applications Monitoring | Unified Monitoring System</title>
+    <link rel="icon" href="data:,">
+    <script src="js/auth-fetch.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 25px;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f5f7fb;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 24px;
+            background: white;
+            padding: 16px 22px;
+            border-radius: 12px;
+            border: 1px solid #e5e8f0;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 22px;
+        }
+
+        .sub-title {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 3px;
+        }
+
+        button {
+            padding: 9px 14px;
+            border: none;
+            border-radius: 7px;
+            background: #7138d8;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        button:hover {
+            background: #5b28b8;
+        }
+
+        .back-arrow {
+            width: 38px;
+            height: 38px;
+            font-size: 20px;
+            background: #f8fafc;
+            color: #7138d8;
+            border: 1px solid #e5e8f0;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            padding: 20px;
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e5e8f0;
+        }
+
+        .purple {
+            border-left: 4px solid #7138d8;
+        }
+
+        .green {
+            border-left: 4px solid #16a36a;
+        }
+
+        .red {
+            border-left: 4px solid #dc2626;
+        }
+
+        .card h3 {
+            margin: 0 0 8px;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .card p {
+            margin: 0;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .table-box {
+            padding: 22px;
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e5e8f0;
+            overflow-x: auto;
+        }
+
+        .table-box h2 {
+            margin-top: 0;
+            font-size: 17px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+
+        th,
+        td {
+            padding: 13px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 11px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .UP {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .DOWN {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .WARNING,
+        .UNKNOWN {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .check-btn {
+            padding: 7px 11px;
+            font-size: 11px;
+        }
+
+        #message {
+            margin-top: 14px;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        @media(max-width: 700px) {
+            .summary {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <div class="header">
+            <div class="header-left">
+                <button class="back-arrow" onclick="window.location.href='dashboard.html'">←</button>
+
+                <div>
+                    <h1>Applications Monitoring</h1>
+                    <div class="sub-title">Monitor application health and availability</div>
+                </div>
+            </div>
+
+            <button onclick="loadApplications()">↻ Refresh Data</button>
+        </div>
+
+        <div class="summary">
+
+            <div class="card purple">
+                <h3>Total Applications</h3>
+                <p id="totalApplications">0</p>
+            </div>
+
+            <div class="card green">
+                <h3>UP Applications</h3>
+                <p id="upApplications" style="color:#16a36a;">0</p>
+            </div>
+
+            <div class="card red">
+                <h3>DOWN Applications</h3>
+                <p id="downApplications" style="color:#dc2626;">0</p>
+            </div>
+
+        </div>
+
+        <div class="table-box">
+
+            <h2>Monitored Applications</h2>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Application Name</th>
+                        <th>Type</th>
+                        <th>URL</th>
+                        <th>Environment</th>
+                        <th>Status</th>
+                        <th>Response Time</th>
+                        <th>HTTP Code</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="applicationTable">
+                    <tr>
+                        <td colspan="9">Loading applications...</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p id="message"></p>
+
+        </div>
+
+    </div>
+
+    <script>
+        const API_URL = `${window.UMS_BASE_URL}/api/applications`;
+
+        async function loadApplications() {
+
+            const table = document.getElementById("applicationTable");
+            const message = document.getElementById("message");
+
+            table.innerHTML =
+                '<tr><td colspan="9">Loading...</td></tr>';
+
+            try {
+
+                const response = await fetch(API_URL);
+
+                if (!response.ok) {
+                    throw new Error("Backend HTTP " + response.status);
+                }
+
+                const applications = await response.json();
+
+                if (!Array.isArray(applications)) {
+                    throw new Error("Unexpected backend response");
+                }
+
+                const upCount = applications.filter(
+                    app => String(app.status || "").toUpperCase() === "UP"
+                ).length;
+
+                const downCount = applications.filter(
+                    app => String(app.status || "").toUpperCase() === "DOWN"
+                ).length;
+
+                document.getElementById("totalApplications").textContent =
+                    applications.length;
+
+                document.getElementById("upApplications").textContent =
+                    upCount;
+
+                document.getElementById("downApplications").textContent =
+                    downCount;
+
+                table.innerHTML = "";
+
+                if (applications.length === 0) {
+                    table.innerHTML =
+                        '<tr><td colspan="9">No applications registered</td></tr>';
+                    message.textContent = "";
+                    return;
+                }
+
+                applications.forEach(app => {
+
+                    const status =
+                        String(app.status || "UNKNOWN").toUpperCase();
+
+                    const tr = document.createElement("tr");
+
+                    const values = [
+                        app.id,
+                        app.applicationName,
+                        app.applicationType,
+                        app.applicationUrl,
+                        app.environment,
+                        status,
+                        app.responseTime != null ? app.responseTime + " ms" : "-",
+                        app.httpStatusCode
+                    ];
+
+                    values.forEach((value, index) => {
+
+                        const td = document.createElement("td");
+
+                        if (index === 5) {
+                            const badge = document.createElement("span");
+                            badge.className = "badge " + status;
+                            badge.textContent = status;
+                            td.appendChild(badge);
+                        } else {
+                            td.textContent =
+                                value !== null && value !== undefined
+                                    ? value
+                                    : "-";
+                        }
+
+                        tr.appendChild(td);
+                    });
+
+                    const actionCell = document.createElement("td");
+                    const checkButton = document.createElement("button");
+
+                    checkButton.className = "check-btn";
+                    checkButton.textContent = "Check Now";
+
+                    checkButton.addEventListener("click", function () {
+                        checkApplication(app.id);
+                    });
+
+                    actionCell.appendChild(checkButton);
+                    tr.appendChild(actionCell);
+
+                    table.appendChild(tr);
+                });
+
+                message.textContent = "Application data loaded successfully.";
+
+            } catch (error) {
+
+                table.innerHTML =
+                    '<tr><td colspan="9">Unable to load applications</td></tr>';
+
+                message.textContent = error.message;
+            }
+        }
+
+        async function checkApplication(id) {
+
+            const message = document.getElementById("message");
+
+            try {
+
+                message.textContent = "Checking application...";
+
+                const response = await fetch(
+                    API_URL + "/" + encodeURIComponent(id) + "/check",
+                    {
+                        method: "POST"
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Check failed: HTTP " + response.status);
+                }
+
+                message.textContent = "Application checked successfully.";
+
+                await loadApplications();
+
+            } catch (error) {
+
+                message.textContent = error.message;
+            }
+        }
+
+        loadApplications();
+    </script>
+
+</body>
+
+</html>

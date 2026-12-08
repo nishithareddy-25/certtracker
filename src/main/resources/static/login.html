@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Command Access | Unified Monitoring System</title>
+    <link rel="icon" href="data:,">
+
+    <style>
+        :root {
+            --bg-dark: #060913;
+            --panel-dark: #0d1326;
+            --purple: #7c3aed;
+            --purple-deep: #5b21b6;
+            --cyan: #06b6d4;
+            --emerald: #10b981;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: var(--bg-dark);
+            display: grid;
+            grid-template-columns: 1.18fr 0.82fr;
+            overflow-x: hidden;
+        }
+
+        /* SEQUENTIAL ONE-BY-ONE REVEAL KEYFRAMES */
+        @keyframes photoZoomReveal {
+            0% {
+                opacity: 0;
+                transform: scale(1.08);
+            }
+
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes fadeSlideUp {
+            0% {
+                opacity: 0;
+                transform: translateY(22px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes cardEntrance {
+            0% {
+                opacity: 0;
+                transform: translateX(28px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes stepSlideIn {
+            0% {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes cardShake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            20%,
+            60% {
+                transform: translateX(-6px);
+            }
+
+            40%,
+            80% {
+                transform: translateX(6px);
+            }
+        }
+
+        @keyframes statusBlink {
+
+            0%,
+            100% {
+                opacity: 1;
+                box-shadow: 0 0 12px var(--emerald), 0 0 24px rgba(16, 185, 129, 0.5);
+            }
+
+            50% {
+                opacity: 0.25;
+                box-shadow: 0 0 2px var(--emerald);
+            }
+        }
+
+        @keyframes scanlineMove {
+            0% {
+                transform: translateY(-100%);
+            }
+
+            100% {
+                transform: translateY(100vh);
+            }
+        }
+
+        @keyframes pulseWave {
+            0% {
+                stroke-dashoffset: 320;
+            }
+
+            100% {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        /* LEFT VISUAL STAGE */
+        .visual-stage {
+            position: relative;
+            background: var(--bg-dark);
+            color: #ffffff;
+            padding: 42px 52px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+
+        .bg-photo-layer {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            opacity: 0;
+            animation: photoZoomReveal 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            transition: background-image 0.9s ease-in-out;
+        }
+
+        .bg-overlay {
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(135deg, rgba(6, 9, 19, 0.88) 0%, rgba(13, 19, 38, 0.74) 52%, rgba(30, 27, 75, 0.88) 100%),
+                radial-gradient(circle at 75% 25%, rgba(6, 182, 212, 0.2), transparent 50%);
+            z-index: 1;
+        }
+
+        .scanline {
+            position: absolute;
+            inset: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(6, 182, 212, 0.45), transparent);
+            z-index: 2;
+            animation: scanlineMove 6s linear infinite;
+            pointer-events: none;
+        }
+
+        .seq-1 {
+            opacity: 0;
+            animation: fadeSlideUp 0.7s ease forwards;
+            animation-delay: 0.45s;
+        }
+
+        .seq-2 {
+            opacity: 0;
+            animation: fadeSlideUp 0.7s ease forwards;
+            animation-delay: 0.75s;
+        }
+
+        .seq-3 {
+            opacity: 0;
+            animation: fadeSlideUp 0.7s ease forwards;
+            animation-delay: 1.05s;
+        }
+
+        .seq-4 {
+            opacity: 0;
+            animation: fadeSlideUp 0.7s ease forwards;
+            animation-delay: 1.35s;
+        }
+
+        .seq-5 {
+            opacity: 0;
+            animation: fadeSlideUp 0.7s ease forwards;
+            animation-delay: 1.65s;
+        }
+
+        .top-nav {
+            position: relative;
+            z-index: 3;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand-lockup {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+
+        .brand-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--purple), var(--cyan));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 800;
+            color: #ffffff;
+            box-shadow: 0 0 24px rgba(124, 58, 237, 0.5);
+        }
+
+        .brand-title strong {
+            display: block;
+            font-size: 17px;
+            letter-spacing: 0.3px;
+        }
+
+        .brand-title span {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .live-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #6ee7b7;
+            backdrop-filter: blur(8px);
+        }
+
+        .blink-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--emerald);
+            animation: statusBlink 1.4s infinite ease-in-out;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 3;
+            max-width: 530px;
+        }
+
+        .kicker {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1.6px;
+            text-transform: uppercase;
+            color: #38bdf8;
+            margin-bottom: 12px;
+        }
+
+        .hero-content h1 {
+            font-size: 38px;
+            font-weight: 700;
+            line-height: 1.18;
+            letter-spacing: -0.6px;
+            margin-bottom: 14px;
+        }
+
+        .hero-content p {
+            font-size: 15px;
+            line-height: 1.65;
+            color: #cbd5e1;
+            margin-bottom: 26px;
+        }
+
+        .telemetry-deck {
+            background: rgba(13, 19, 38, 0.68);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 16px;
+            padding: 18px 20px;
+            box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
+        }
+
+        .deck-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .deck-top span {
+            font-size: 12px;
+            font-weight: 600;
+            color: #e2e8f0;
+        }
+
+        .ecg-svg {
+            width: 120px;
+            height: 24px;
+        }
+
+        .ecg-line {
+            fill: none;
+            stroke: #38bdf8;
+            stroke-width: 2.2;
+            stroke-linecap: round;
+            stroke-dasharray: 160;
+            animation: pulseWave 2.4s linear infinite;
+        }
+
+        .domain-pills {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .domain-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 10px 12px;
+            transition: 0.3s;
+        }
+
+        .domain-card.active-slide {
+            background: rgba(124, 58, 237, 0.22);
+            border-color: rgba(167, 139, 250, 0.5);
+        }
+
+        .domain-card small {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: #94a3b8;
+            margin-bottom: 4px;
+        }
+
+        .mini-blink {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #38bdf8;
+            animation: statusBlink 1.8s infinite;
+        }
+
+        .domain-card strong {
+            font-size: 13.5px;
+            color: #ffffff;
+        }
+
+        .stage-footer {
+            position: relative;
+            z-index: 3;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .slide-dots {
+            display: flex;
+            gap: 7px;
+        }
+
+        .slide-dot {
+            width: 22px;
+            height: 4px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .slide-dot.active {
+            background: #38bdf8;
+            width: 34px;
+        }
+
+        /* RIGHT ENTERPRISE AUTH PANEL */
+        .auth-stage {
+            background: radial-gradient(circle at top right, #eef2ff 0%, #f8fafc 48%, #f1f5f9 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 28px 24px;
+            position: relative;
+        }
+
+        .auth-box {
+            width: 100%;
+            max-width: 430px;
+            opacity: 0;
+            animation: cardEntrance 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation-delay: 0.85s;
+        }
+
+        .auth-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 22px;
+            padding: 32px 34px 28px;
+            box-shadow: 0 22px 48px -12px rgba(15, 23, 42, 0.09);
+        }
+
+        .auth-card.shake {
+            animation: cardShake 0.38s ease;
+        }
+
+        .card-header {
+            margin-bottom: 20px;
+        }
+
+        .card-header h2 {
+            font-size: 23px;
+            font-weight: 700;
+            color: var(--text-dark);
+            letter-spacing: -0.4px;
+            margin-bottom: 5px;
+        }
+
+        .card-header p {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        /* SSO BUTTONS (GOOGLE & MICROSOFT) */
+        .sso-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .sso-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            padding: 10.5px 12px;
+            background: #ffffff;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 11px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1e293b;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .sso-btn:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+        }
+
+        .sso-btn svg {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+
+        .or-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 16px 0 18px;
+            font-size: 11.5px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #94a3b8;
+        }
+
+        .or-divider::before,
+        .or-divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: #e2e8f0;
+        }
+
+        /* IDENTIFIED EMAIL CHIP (STEP 2) */
+        .email-pill-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f5f3ff;
+            border: 1px solid #ddd6fe;
+            padding: 9px 13px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            animation: stepSlideIn 0.28s ease;
+        }
+
+        .email-pill-bar span {
+            font-size: 13px;
+            font-weight: 600;
+            color: #4c1d95;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .change-email-btn {
+            background: #ffffff;
+            border: 1px solid #ddd6fe;
+            color: var(--purple);
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 4px 9px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .step-block {
+            animation: stepSlideIn 0.3s ease;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .form-group>label,
+        .label-row label {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+
+        .label-row label {
+            margin-bottom: 0;
+        }
+
+        .input-shell {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 13px;
+            width: 16px;
+            height: 16px;
+            color: #94a3b8;
+            pointer-events: none;
+            transition: color 0.2s;
+        }
+
+        .field {
+            width: 100%;
+            padding: 11px 13px 11px 38px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 11px;
+            font-size: 13.5px;
+            color: var(--text-dark);
+            background: #f8fafc;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .field.no-icon {
+            padding-left: 12px;
+        }
+
+        .field:focus {
+            background: #ffffff;
+            border-color: var(--purple);
+            box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.1);
+        }
+
+        .input-shell:focus-within .input-icon {
+            color: var(--purple);
+        }
+
+        .toggle-pass {
+            position: absolute;
+            right: 10px;
+            background: none;
+            border: none;
+            color: #64748b;
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 4px 6px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .toggle-pass:hover {
+            color: var(--purple);
+            background: #f5f3ff;
+        }
+
+        .caps-warn {
+            display: none;
+            font-size: 11.5px;
+            color: #d97706;
+            font-weight: 600;
+            margin-top: 5px;
+        }
+
+        /* PASSWORD STRENGTH BAR */
+        .strength-meter {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 7px;
+        }
+
+        .strength-bars {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            flex: 1;
+        }
+
+        .s-bar {
+            height: 4px;
+            border-radius: 4px;
+            background: #e2e8f0;
+            transition: 0.25s;
+        }
+
+        .strength-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748b;
+            min-width: 48px;
+            text-align: right;
+        }
+
+        /* COMPACT INLINE CAPTCHA */
+        .captcha-row {
+            display: grid;
+            grid-template-columns: 142px 38px 1fr;
+            gap: 8px;
+            align-items: center;
+            margin: 14px 0 16px;
+        }
+
+        canvas.captcha-canvas {
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            height: 42px;
+            width: 142px;
+        }
+
+        .refresh-icon-btn {
+            height: 42px;
+            width: 38px;
+            border-radius: 10px;
+            border: 1.5px solid #e2e8f0;
+            background: #f8fafc;
+            color: #475569;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .refresh-icon-btn:hover {
+            border-color: var(--purple);
+            color: var(--purple);
+            background: #f5f3ff;
+        }
+
+        .captcha-input {
+            height: 42px;
+            padding: 0 12px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            color: var(--text-dark);
+            background: #f8fafc;
+            outline: none;
+            width: 100%;
+        }
+
+        .captcha-input::placeholder {
+            text-transform: none;
+            letter-spacing: 0;
+            font-weight: 400;
+            color: #94a3b8;
+        }
+
+        .captcha-input:focus {
+            background: #ffffff;
+            border-color: var(--purple);
+            box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.1);
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 12.5px 16px;
+            border: none;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, var(--purple) 100%);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 10px 22px -6px rgba(15, 23, 42, 0.35);
+            transition: 0.2s;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 28px -6px rgba(124, 58, 237, 0.42);
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .link-btn {
+            background: none;
+            border: none;
+            color: var(--purple);
+            font-weight: 600;
+            font-size: 12.5px;
+            cursor: pointer;
+        }
+
+        .link-btn:hover {
+            text-decoration: underline;
+        }
+
+        .switch-footer {
+            text-align: center;
+            margin-top: 18px;
+            padding-top: 16px;
+            border-top: 1px solid #f1f5f9;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        /* FLOATING TOAST ALERT */
+        .toast-banner {
+            position: fixed;
+            top: 22px;
+            right: 24px;
+            z-index: 1200;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+            display: none;
+            align-items: center;
+            gap: 9px;
+            max-width: 380px;
+            animation: stepSlideIn 0.25s ease;
+        }
+
+        .toast-banner.error {
+            display: flex;
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .toast-banner.success {
+            display: flex;
+            background: #ecfdf5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+
+        /* SSO & PASSWORD RESET MODAL */
+        .sso-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(6, 9, 19, 0.62);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .sso-modal {
+            background: #ffffff;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 18px;
+            padding: 26px;
+            box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+            animation: stepSlideIn 0.25s ease;
+        }
+
+        .sso-modal h3 {
+            font-size: 18px;
+            color: #0f172a;
+            margin-bottom: 4px;
+        }
+
+        .sso-modal p {
+            font-size: 12.5px;
+            color: #64748b;
+            margin-bottom: 16px;
+            line-height: 1.45;
+        }
+
+        .sso-account-option {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 12px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            background: #f8fafc;
+            cursor: pointer;
+            text-align: left;
+            margin-bottom: 10px;
+            transition: 0.2s;
+        }
+
+        .sso-account-option:hover {
+            border-color: var(--purple);
+            background: #f5f3ff;
+        }
+
+        .avatar-circle {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--purple), var(--cyan));
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .otp-hint-box {
+            background: #f5f3ff;
+            border: 1px solid #ddd6fe;
+            color: #4c1d95;
+            padding: 9px 12px;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .bottom-caption {
+            text-align: center;
+            font-size: 11.5px;
+            color: #94a3b8;
+            margin-top: 15px;
+        }
+
+        @media (max-width: 960px) {
+            body {
+                grid-template-columns: 1fr;
+            }
+
+            .visual-stage {
+                padding: 32px 24px;
+            }
+
+            .telemetry-deck {
+                display: none;
+            }
+
+            .hero-content h1 {
+                font-size: 27px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- FLOATING TOAST FEEDBACK -->
+    <div id="toastBanner" class="toast-banner" role="alert"></div>
+
+    <!-- ENTERPRISE SSO ACCOUNT MODAL -->
+    <div id="ssoModalBackdrop" class="sso-modal-backdrop" onclick="closeSsoModal(event)">
+        <div class="sso-modal" onclick="event.stopPropagation()">
+            <h3 id="ssoModalTitle">Continue with Google</h3>
+            <p id="ssoModalSub">Choose an authorized workspace identity to launch the Control Board.</p>
+
+            <button type="button" class="sso-account-option"
+                onclick="completeSsoLogin('Nishitha Reddy', 'nishitha.reddy@company.com', 'IT_ADMIN')">
+                <div class="avatar-circle">NR</div>
+                <div>
+                    <strong style="display:block; font-size:13.5px; color:#0f172a;">Nishitha Reddy</strong>
+                    <span style="font-size:12px; color:#64748b;">nishitha.reddy@company.com &bull; IT Admin</span>
+                </div>
+            </button>
+
+            <button type="button" class="sso-account-option"
+                onclick="completeSsoLogin('Operations Lead', 'ops.head@company.com', 'IT_HEAD')">
+                <div class="avatar-circle" style="background:linear-gradient(135deg,#0f172a,#334155);">OL</div>
+                <div>
+                    <strong style="display:block; font-size:13.5px; color:#0f172a;">Operations Lead</strong>
+                    <span style="font-size:12px; color:#64748b;">ops.head@company.com &bull; IT Head</span>
+                </div>
+            </button>
+
+            <button type="button" class="link-btn" style="width:100%; text-align:center; margin-top:6px;"
+                onclick="hideSsoModal()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- FORGOT PASSWORD / RESET MODAL -->
+    <div id="resetModalBackdrop" class="sso-modal-backdrop"
+        onclick="if(event.target.id==='resetModalBackdrop') closeResetModal()">
+        <div class="sso-modal" onclick="event.stopPropagation()" style="max-width:410px;">
+            <h3 id="resetTitle">Reset Operator Password</h3>
+            <p id="resetSub">Verify your registered work email to set a new password.</p>
+
+            <!-- RESET STEP 1: VERIFY REGISTERED EMAIL -->
+            <form id="resetStep1Form">
+                <div class="form-group">
+                    <label for="resetEmailInput">Registered Work Email</label>
+                    <div class="input-shell">
+                        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="4" width="20" height="16" rx="3" />
+                            <path d="m22 7-10 6L2 7" />
+                        </svg>
+                        <input class="field" type="email" id="resetEmailInput" placeholder="operator@company.com"
+                            required>
+                    </div>
+                </div>
+                <button type="submit" class="btn-submit" id="sendOtpBtn">
+                    <span>Verify Email &amp; Get Code</span>
+                    <span>→</span>
+                </button>
+            </form>
+
+            <!-- RESET STEP 2: VERIFY OTP & SET NEW PASSWORD -->
+            <form id="resetStep2Form" style="display:none;">
+                <div id="demoOtpHint" class="otp-hint-box"></div>
+
+                <div class="form-group">
+                    <label for="resetOtpInput">6-Digit Verification Code</label>
+                    <input class="field no-icon" type="text" id="resetOtpInput" placeholder="Enter 6-digit code"
+                        maxlength="6" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="resetNewPass">New Password</label>
+                    <div class="input-shell">
+                        <input class="field no-icon" type="password" id="resetNewPass"
+                            placeholder="Minimum 6 characters" minlength="6" required>
+                        <button type="button" class="toggle-pass"
+                            onclick="togglePassword('resetNewPass', this)">Show</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="resetConfirmPass">Confirm New Password</label>
+                    <div class="input-shell">
+                        <input class="field no-icon" type="password" id="resetConfirmPass"
+                            placeholder="Re-enter new password" minlength="6" required>
+                        <button type="button" class="toggle-pass"
+                            onclick="togglePassword('resetConfirmPass', this)">Show</button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-submit" id="confirmResetBtn">
+                    <span>Update Password</span>
+                    <span>✓</span>
+                </button>
+            </form>
+
+            <button type="button" class="link-btn" style="width:100%; text-align:center; margin-top:12px;"
+                onclick="closeResetModal()">Cancel &amp; Back to Sign In</button>
+        </div>
+    </div>
+
+    <!-- LEFT SEQUENTIAL ANIMATED VISUAL STAGE -->
+    <section class="visual-stage">
+        <div class="bg-photo-layer" id="heroPhotoLayer"></div>
+        <div class="bg-overlay"></div>
+        <div class="scanline"></div>
+
+        <div class="top-nav seq-1">
+            <div class="brand-lockup">
+                <div class="brand-icon">U</div>
+                <div class="brand-title">
+                    <strong>Unified Monitoring System</strong>
+                    <span>Full-Stack Observability &amp; AI Ops</span>
+                </div>
+            </div>
+
+            <div class="live-chip">
+                <span class="blink-dot"></span>
+                LIVE TELEMETRY STREAM
+            </div>
+        </div>
+
+        <div class="hero-content">
+            <div class="kicker seq-2" id="slideKicker">01 / REAL-TIME TELEMETRY &amp; ANALYTICS</div>
+            <h1 class="seq-3" id="slideHeadline">Observe every server, service &amp; endpoint in real time.</h1>
+            <p class="seq-4" id="slideDesc">Stream live CPU, RAM, Disk, and Network metrics across local machines and
+                remote agents with zero blind spots.</p>
+
+            <div class="telemetry-deck seq-5">
+                <div class="deck-top">
+                    <span>ACTIVE OBSERVABILITY MODULES</span>
+                    <svg class="ecg-svg" viewBox="0 0 120 24">
+                        <polyline class="ecg-line" points="0,12 25,12 33,4 41,20 49,2 57,18 65,12 120,12" />
+                    </svg>
+                </div>
+
+                <div class="domain-pills">
+                    <div class="domain-card active-slide" id="pill0">
+                        <small><span class="mini-blink"></span> COMPUTE</small>
+                        <strong>CPU &amp; Memory</strong>
+                    </div>
+                    <div class="domain-card" id="pill1">
+                        <small><span class="mini-blink"></span> NETWORK &amp; WEB</small>
+                        <strong>Uptime &amp; SSL</strong>
+                    </div>
+                    <div class="domain-card" id="pill2">
+                        <small><span class="mini-blink"></span> OLLAMA AI</small>
+                        <strong>Auto Diagnosis</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="stage-footer seq-5">
+            <span>Enterprise Command Center &bull; RBAC Protected</span>
+            <div class="slide-dots">
+                <span class="slide-dot active" onclick="setSlide(0)"></span>
+                <span class="slide-dot" onclick="setSlide(1)"></span>
+                <span class="slide-dot" onclick="setSlide(2)"></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- RIGHT AUTHENTICATION CARD (SSO + PROGRESSIVE 2-STEP FLOW) -->
+    <main class="auth-stage">
+        <div class="auth-box">
+            <div class="auth-card" id="authCard">
+
+                <div class="card-header">
+                    <h2 id="authTitle">Sign in to Control Board</h2>
+                    <p id="authSubtitle">Use your enterprise SSO or registered work email.</p>
+                </div>
+
+                <!-- GOOGLE & MICROSOFT SSO BUTTONS -->
+                <div class="sso-grid">
+                    <button type="button" class="sso-btn" onclick="openSsoModal('Google')">
+                        <svg viewBox="0 0 24 24">
+                            <path fill="#4285F4"
+                                d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.88c2.27-2.09 3.54-5.17 3.54-8.82z" />
+                            <path fill="#34A853"
+                                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" />
+                            <path fill="#FBBC05"
+                                d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.13-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z" />
+                            <path fill="#EA4335"
+                                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
+                        </svg>
+                        <span>Google</span>
+                    </button>
+
+                    <button type="button" class="sso-btn" onclick="openSsoModal('Microsoft')">
+                        <svg viewBox="0 0 23 23">
+                            <rect x="1" y="1" width="10" height="10" fill="#f25022" />
+                            <rect x="12" y="1" width="10" height="10" fill="#7fba00" />
+                            <rect x="1" y="12" width="10" height="10" fill="#00a4ef" />
+                            <rect x="12" y="12" width="10" height="10" fill="#ffb900" />
+                        </svg>
+                        <span>Microsoft</span>
+                    </button>
+                </div>
+
+                <div class="or-divider">or continue with email</div>
+
+                <!-- PROGRESSIVE 2-STEP SIGN IN -->
+                <div id="loginView">
+                    <!-- STEP 1: EMAIL DISCOVERY -->
+                    <form id="emailStepForm" class="step-block">
+                        <div class="form-group">
+                            <label for="loginEmail">Work Email</label>
+                            <div class="input-shell">
+                                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <rect x="2" y="4" width="20" height="16" rx="3" />
+                                    <path d="m22 7-10 6L2 7" />
+                                </svg>
+                                <input class="field" type="email" id="loginEmail" placeholder="name@company.com"
+                                    required>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-submit">
+                            <span>Continue with Email</span>
+                            <span>→</span>
+                        </button>
+
+                        <div style="text-align:right; margin-top:10px;">
+                            <button type="button" class="link-btn" onclick="handleForgotPassword()">Forgot
+                                password?</button>
+                        </div>
+                    </form>
+
+                    <!-- STEP 2: PASSWORD + CAPTCHA CHALLENGE -->
+                    <form id="passwordStepForm" class="step-block" style="display:none;">
+                        <div class="email-pill-bar">
+                            <span id="identifiedEmailText">user@company.com</span>
+                            <button type="button" class="change-email-btn" onclick="backToEmailStep()">Change</button>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="label-row">
+                                <label for="loginPassword">Password</label>
+                                <button type="button" class="link-btn" onclick="handleForgotPassword()">Forgot
+                                    password?</button>
+                            </div>
+                            <div class="input-shell">
+                                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" />
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                                </svg>
+                                <input class="field" type="password" id="loginPassword"
+                                    placeholder="Enter your password" onkeyup="checkCapsLock(event, 'loginCaps')"
+                                    required>
+                                <button type="button" class="toggle-pass"
+                                    onclick="togglePassword('loginPassword', this)">Show</button>
+                            </div>
+                            <div id="loginCaps" class="caps-warn">⚠ Caps Lock is ON</div>
+                        </div>
+
+                        <div class="captcha-row">
+                            <canvas id="loginCaptchaCanvas" class="captcha-canvas" width="142" height="42"></canvas>
+                            <button type="button" class="refresh-icon-btn" title="New Code"
+                                onclick="generateCaptcha('login')">↻</button>
+                            <input class="captcha-input" type="text" id="loginCaptchaInput" placeholder="Security code"
+                                maxlength="6" autocomplete="off" required>
+                        </div>
+
+                        <button type="submit" class="btn-submit" id="loginBtn">
+                            <span>Sign In to Control Board</span>
+                            <span>→</span>
+                        </button>
+                    </form>
+
+                    <div class="switch-footer">
+                        Don't have an operator account?
+                        <button type="button" class="link-btn" onclick="toggleAuthView('register')">Create account
+                            →</button>
+                    </div>
+                </div>
+
+                <!-- REGISTER VIEW -->
+                <div id="registerView" style="display:none;">
+                    <form id="registerForm" class="step-block">
+                        <div class="form-group">
+                            <label for="regName">Full Name</label>
+                            <div class="input-shell">
+                                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <circle cx="12" cy="8" r="4" />
+                                    <path d="M4 20c1.8-4 14.2-4 16 0" />
+                                </svg>
+                                <input class="field" type="text" id="regName" placeholder="e.g., Karthik Sharma"
+                                    required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="regEmail">Work Email</label>
+                            <div class="input-shell">
+                                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <rect x="2" y="4" width="20" height="16" rx="3" />
+                                    <path d="m22 7-10 6L2 7" />
+                                </svg>
+                                <input class="field" type="email" id="regEmail" placeholder="karthik@company.com"
+                                    required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="regRole">Workspace Role</label>
+                            <div class="input-shell">
+                                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M12 2 4 5v6c0 5.5 3.8 10.7 8 12 4.2-1.3 8-6.5 8-12V5l-8-3z" />
+                                </svg>
+                                <select class="field" id="regRole" required>
+                                    <option value="USER">Standard Operator (Read &amp; Resource Control)</option>
+                                    <option value="VIEWER">Resource Owner (Read-Only Viewer)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="two-col">
+                            <div class="form-group" style="margin-bottom:6px;">
+                                <label for="regPassword">Password</label>
+                                <div class="input-shell">
+                                    <input class="field no-icon" type="password" id="regPassword"
+                                        placeholder="Min 6 chars" minlength="6" oninput="updateStrength(this.value)"
+                                        required>
+                                    <button type="button" class="toggle-pass"
+                                        onclick="togglePassword('regPassword', this)">Show</button>
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom:6px;">
+                                <label for="regConfirmPassword">Confirm</label>
+                                <div class="input-shell">
+                                    <input class="field no-icon" type="password" id="regConfirmPassword"
+                                        placeholder="Re-enter" minlength="6" required>
+                                    <button type="button" class="toggle-pass"
+                                        onclick="togglePassword('regConfirmPassword', this)">Show</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="strength-meter">
+                            <div class="strength-bars">
+                                <div class="s-bar" id="sBar1"></div>
+                                <div class="s-bar" id="sBar2"></div>
+                                <div class="s-bar" id="sBar3"></div>
+                            </div>
+                            <span class="strength-label" id="strengthText">Strength</span>
+                        </div>
+
+                        <div class="captcha-row">
+                            <canvas id="regCaptchaCanvas" class="captcha-canvas" width="142" height="42"></canvas>
+                            <button type="button" class="refresh-icon-btn" title="New Code"
+                                onclick="generateCaptcha('register')">↻</button>
+                            <input class="captcha-input" type="text" id="regCaptchaInput" placeholder="Security code"
+                                maxlength="6" autocomplete="off" required>
+                        </div>
+
+                        <button type="submit" class="btn-submit" id="registerBtn">
+                            <span>Create Operator Account</span>
+                            <span>→</span>
+                        </button>
+                    </form>
+
+                    <div class="switch-footer">
+                        Already have an account?
+                        <button type="button" class="link-btn" onclick="toggleAuthView('login')">Sign in →</button>
+                    </div>
+                </div>
+
+            </div>
+
+            <p class="bottom-caption">
+                Single Sign-On &amp; Role-Based Access Control Enabled
+            </p>
+        </div>
+    </main>
+
+    <script>
+        const API_ORIGIN = (window.location.port === "5500" || window.location.port === "5501")
+            ? "http://localhost:8080"
+            : window.location.origin;
+        const AUTH_API = API_ORIGIN + "/api/auth";
+        const captchaCodes = { register: "", login: "" };
+        let activeLoginEmail = "";
+
+        /* =========================================================
+           1. LEFT HERO SHOWCASE CONTROLLER
+           ========================================================= */
+        const slides = [
+            {
+                photo: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1600&q=85",
+                kicker: "01 / REAL-TIME TELEMETRY & ANALYTICS",
+                headline: "Observe every server, service & endpoint in real time.",
+                desc: "Stream live CPU, RAM, Disk, and Network metrics across local machines and remote agents with zero blind spots."
+            },
+            {
+                photo: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1600&q=85",
+                kicker: "02 / GLOBAL UPTIME & NETWORK WATCH",
+                headline: "Continuous health checks across cloud & web endpoints.",
+                desc: "Detect latency spikes, API downtime, and expiring certificates automatically before users are impacted."
+            },
+            {
+                photo: "https://images.unsplash.com/photo-1639322537228-f710d846310a?auto=format&fit=crop&w=1600&q=85",
+                kicker: "03 / LOCAL OLLAMA AI DIAGNOSTICS",
+                headline: "Instant AI-powered anomaly detection & root cause.",
+                desc: "Diagnose resource bottlenecks and get actionable remediation steps directly inside your operations console."
+            }
+        ];
+
+        let currentSlide = 0;
+        function setSlide(index) {
+            currentSlide = index;
+            const item = slides[index];
+            document.getElementById("heroPhotoLayer").style.backgroundImage = `url('${item.photo}')`;
+            document.getElementById("slideKicker").textContent = item.kicker;
+            document.getElementById("slideHeadline").textContent = item.headline;
+            document.getElementById("slideDesc").textContent = item.desc;
+
+            document.querySelectorAll(".slide-dot").forEach((dot, idx) => {
+                dot.classList.toggle("active", idx === index);
+            });
+            [0, 1, 2].forEach(idx => {
+                document.getElementById("pill" + idx).classList.toggle("active-slide", idx === index);
+            });
+        }
+        setInterval(() => setSlide((currentSlide + 1) % slides.length), 5500);
+
+        /* =========================================================
+           2. MODERN TOAST & SHAKE FEEDBACK ENGINE
+           ========================================================= */
+        let toastTimer = null;
+        function notify(message, type = "error") {
+            const toast = document.getElementById("toastBanner");
+            toast.textContent = (type === "error" ? "⚠ " : "✓ ") + message;
+            toast.className = "toast-banner " + type;
+
+            if (type === "error") {
+                const card = document.getElementById("authCard");
+                card.classList.remove("shake");
+                void card.offsetWidth;
+                card.classList.add("shake");
+            }
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.style.display = "none";
+            }, 4200);
+        }
+
+        /* =========================================================
+           3. ENTERPRISE SSO NOTICE (REQUIRES OAUTH2 PROVIDER)
+           ========================================================= */
+        function openSsoModal(provider) {
+            notify(`${provider} SSO is not configured on this server. Please sign in with your registered email and password.`);
+        }
+
+        function hideSsoModal() {
+            const el = document.getElementById("ssoModalBackdrop");
+            if (el) el.style.display = "none";
+        }
+
+        function closeSsoModal(e) {
+            if (e.target.id === "ssoModalBackdrop") hideSsoModal();
+        }
+
+        /* =========================================================
+           4. PROGRESSIVE 2-STEP SIGN IN FLOW
+           ========================================================= */
+        document.getElementById("emailStepForm").addEventListener("submit", function (e) {
+            e.preventDefault();
+            const emailInput = document.getElementById("loginEmail").value.trim().toLowerCase();
+            if (!emailInput || !emailInput.includes("@")) {
+                notify("Please enter a valid work email address.");
+                return;
+            }
+
+            activeLoginEmail = emailInput;
+            document.getElementById("identifiedEmailText").textContent = activeLoginEmail;
+            document.getElementById("emailStepForm").style.display = "none";
+            document.getElementById("passwordStepForm").style.display = "block";
+            generateCaptcha("login");
+            setTimeout(() => document.getElementById("loginPassword").focus(), 80);
+        });
+
+        function backToEmailStep() {
+            document.getElementById("passwordStepForm").style.display = "none";
+            document.getElementById("emailStepForm").style.display = "block";
+            document.getElementById("loginPassword").value = "";
+            document.getElementById("loginCaptchaInput").value = "";
+            setTimeout(() => document.getElementById("loginEmail").focus(), 80);
+        }
+
+        function toggleAuthView(view) {
+            const isRegister = view === "register";
+            document.getElementById("loginView").style.display = isRegister ? "none" : "block";
+            document.getElementById("registerView").style.display = isRegister ? "block" : "none";
+
+            document.getElementById("authTitle").textContent = isRegister
+                ? "Create operator account"
+                : "Sign in to Control Board";
+            document.getElementById("authSubtitle").textContent = isRegister
+                ? "Provision your workspace profile or sign in via SSO."
+                : "Use your enterprise SSO or registered work email.";
+
+            if (isRegister) {
+                generateCaptcha("register");
+            } else {
+                backToEmailStep();
+            }
+        }
+
+        /* =========================================================
+           5. SMART PASSWORD UTILITIES (STRENGTH + CAPS LOCK)
+           ========================================================= */
+        function togglePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const show = input.type === "password";
+            input.type = show ? "text" : "password";
+            btn.textContent = show ? "Hide" : "Show";
+        }
+
+        function checkCapsLock(e, warnId) {
+            const el = document.getElementById(warnId);
+            if (!el || !e.getModifierState) return;
+            el.style.display = e.getModifierState("CapsLock") ? "block" : "none";
+        }
+
+        function updateStrength(val) {
+            const bars = [document.getElementById("sBar1"), document.getElementById("sBar2"), document.getElementById("sBar3")];
+            const label = document.getElementById("strengthText");
+            bars.forEach(b => b.style.background = "#e2e8f0");
+
+            if (!val) {
+                label.textContent = "Strength";
+                label.style.color = "#64748b";
+                return;
+            }
+
+            let score = 0;
+            if (val.length >= 6) score++;
+            if (/[A-Z]/.test(val) && /[0-9]/.test(val)) score++;
+            if (val.length >= 10 && /[^A-Za-z0-9]/.test(val)) score++;
+
+            const colors = ["#ef4444", "#f59e0b", "#10b981"];
+            const texts = ["Weak", "Medium", "Strong"];
+            for (let i = 0; i <= score; i++) {
+                if (bars[i]) bars[i].style.background = colors[score];
+            }
+            label.textContent = texts[score];
+            label.style.color = colors[score];
+        }
+
+        /* =========================================================
+           6. CAPTCHA & SPRING BOOT API SUBMISSION
+           ========================================================= */
+        function generateCaptcha(type) {
+            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            let code = "";
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            captchaCodes[type] = code;
+
+            const canvas = document.getElementById(type === "register" ? "regCaptchaCanvas" : "loginCaptchaCanvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+
+            ctx.fillStyle = "#f8fafc";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = 0; i < 5; i++) {
+                ctx.strokeStyle = i % 2 === 0 ? "#ddd6fe" : "#cbd5e1";
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.moveTo(Math.random() * canvas.width, Math.random() * canvas.height);
+                ctx.lineTo(Math.random() * canvas.width, Math.random() * canvas.height);
+                ctx.stroke();
+            }
+
+            ctx.font = "bold 17px 'Segoe UI', monospace";
+            ctx.textBaseline = "middle";
+
+            for (let i = 0; i < code.length; i++) {
+                ctx.save();
+                const x = 13 + i * 20;
+                const y = 22 + (Math.random() * 5 - 2.5);
+                const angle = (Math.random() * 0.34) - 0.17;
+                ctx.translate(x, y);
+                ctx.rotate(angle);
+                ctx.fillStyle = i % 2 === 0 ? "#7c3aed" : "#0f172a";
+                ctx.fillText(code[i], 0, 0);
+                ctx.restore();
+            }
+        }
+
+        async function parseResponse(response) {
+            const text = await response.text();
+            try { return text ? JSON.parse(text) : {}; } catch { return { message: text }; }
+        }
+
+        document.getElementById("passwordStepForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const password = document.getElementById("loginPassword").value;
+            const enteredCaptcha = document.getElementById("loginCaptchaInput").value.trim().toUpperCase();
+
+            if (enteredCaptcha !== captchaCodes.login) {
+                notify("Invalid security code. Please enter the 6 characters shown.");
+                document.getElementById("loginCaptchaInput").value = "";
+                generateCaptcha("login");
+                return;
+            }
+
+            const btn = document.getElementById("loginBtn");
+            btn.disabled = true;
+            btn.querySelector("span").textContent = "Verifying credentials...";
+
+            try {
+                const response = await fetch(AUTH_API + "/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    credentials: "include",
+                    body: JSON.stringify({ email: activeLoginEmail, password })
+                });
+
+                const data = await parseResponse(response);
+                if (!response.ok) {
+                    throw new Error(data.message || "Invalid password or unregistered account.");
+                }
+
+                localStorage.setItem("ums_user", JSON.stringify({
+                    name: data.name || activeLoginEmail.split("@")[0],
+                    email: data.email || activeLoginEmail,
+                    role: data.role || "IT_ADMIN",
+                    token: data.token || "session-active"
+                }));
+
+                window.location.href = "dashboard.html";
+            } catch (err) {
+                notify(err.message || "Authentication failed. Check if Spring Boot is running.");
+                generateCaptcha("login");
+            } finally {
+                btn.disabled = false;
+                btn.querySelector("span").textContent = "Sign In to Control Board";
+            }
+        });
+
+        document.getElementById("registerForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const name = document.getElementById("regName").value.trim();
+            const email = document.getElementById("regEmail").value.trim().toLowerCase();
+            const role = document.getElementById("regRole").value;
+            const password = document.getElementById("regPassword").value;
+            const confirmPassword = document.getElementById("regConfirmPassword").value;
+            const enteredCaptcha = document.getElementById("regCaptchaInput").value.trim().toUpperCase();
+
+            if (password !== confirmPassword) {
+                notify("Passwords do not match.");
+                return;
+            }
+
+            if (enteredCaptcha !== captchaCodes.register) {
+                notify("Invalid security code. Please try again.");
+                document.getElementById("regCaptchaInput").value = "";
+                generateCaptcha("register");
+                return;
+            }
+
+            const btn = document.getElementById("registerBtn");
+            btn.disabled = true;
+            btn.querySelector("span").textContent = "Provisioning account...";
+
+            try {
+                const response = await fetch(AUTH_API + "/register", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name, email, role, password })
+                });
+
+                const data = await parseResponse(response);
+                if (!response.ok) {
+                    throw new Error(data.message || "Registration failed.");
+                }
+
+                document.getElementById("registerForm").reset();
+                updateStrength("");
+                toggleAuthView("login");
+                document.getElementById("loginEmail").value = email;
+                notify("Account created! Click Continue with Email to sign in.", "success");
+            } catch (err) {
+                notify(err.message || "Unable to connect to Spring Boot server.");
+                generateCaptcha("register");
+            } finally {
+                btn.disabled = false;
+                btn.querySelector("span").textContent = "Create Operator Account";
+            }
+        });
+
+        /* =========================================================
+           7. BACKEND-VERIFIED OTP FORGOT PASSWORD FLOW
+           ========================================================= */
+        let resetTargetEmail = "";
+
+        function handleForgotPassword() {
+            const currentEmail = activeLoginEmail || document.getElementById("loginEmail").value.trim().toLowerCase();
+            document.getElementById("resetEmailInput").value = currentEmail;
+            document.getElementById("resetStep1Form").style.display = "block";
+            document.getElementById("resetStep2Form").style.display = "none";
+            document.getElementById("resetTitle").textContent = "Reset Operator Password";
+            document.getElementById("resetSub").textContent = "Verify your registered work email to receive a 6-digit code.";
+            document.getElementById("resetModalBackdrop").style.display = "flex";
+        }
+
+        function closeResetModal() {
+            document.getElementById("resetModalBackdrop").style.display = "none";
+            document.getElementById("resetStep1Form").reset();
+            document.getElementById("resetStep2Form").reset();
+        }
+
+        document.getElementById("resetStep1Form").addEventListener("submit", async function (e) {
+            e.preventDefault();
+            resetTargetEmail = document.getElementById("resetEmailInput").value.trim().toLowerCase();
+            if (!resetTargetEmail) return;
+
+            const btn = document.getElementById("sendOtpBtn");
+            btn.disabled = true;
+            btn.querySelector("span").textContent = "Sending verification code...";
+
+            try {
+                const res = await fetch(AUTH_API + "/forgot-password", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: resetTargetEmail })
+                });
+                const data = await parseResponse(res);
+
+                if (!res.ok) {
+                    throw new Error(data.message || "No registered account found for this email.");
+                }
+
+                document.getElementById("resetStep1Form").style.display = "none";
+                document.getElementById("resetStep2Form").style.display = "block";
+                document.getElementById("resetTitle").textContent = "Create New Password";
+                document.getElementById("resetSub").textContent = "Enter the 6-digit verification code sent to " + resetTargetEmail;
+                document.getElementById("demoOtpHint").textContent =
+                    `A 6-digit verification code has been emailed to ${resetTargetEmail} (expires in ${data.expiresInMinutes || 10} minutes).`;
+                notify(data.message || "Verification code sent to your registered email.", "success");
+
+            } catch (err) {
+                notify(err.message || "Unable to verify account.");
+            } finally {
+                btn.disabled = false;
+                btn.querySelector("span").textContent = "Verify Email & Get Code";
+            }
+        });
+
+        document.getElementById("resetStep2Form").addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const enteredOtp = document.getElementById("resetOtpInput").value.trim();
+            const newPassword = document.getElementById("resetNewPass").value;
+            const confirmPass = document.getElementById("resetConfirmPass").value;
+
+            if (!/^\d{6}$/.test(enteredOtp)) {
+                notify("Please enter the 6-digit numeric verification code.");
+                return;
+            }
+            if (newPassword !== confirmPass) {
+                notify("New passwords do not match.");
+                return;
+            }
+
+            const btn = document.getElementById("confirmResetBtn");
+            btn.disabled = true;
+            btn.querySelector("span").textContent = "Updating password...";
+
+            try {
+                const res = await fetch(AUTH_API + "/reset-password", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: resetTargetEmail, otp: enteredOtp, newPassword })
+                });
+
+                const data = await parseResponse(res);
+                if (!res.ok) {
+                    throw new Error(data.message || "Could not update password.");
+                }
+
+                closeResetModal();
+                activeLoginEmail = resetTargetEmail;
+                document.getElementById("loginEmail").value = resetTargetEmail;
+                document.getElementById("identifiedEmailText").textContent = resetTargetEmail;
+                document.getElementById("emailStepForm").style.display = "none";
+                document.getElementById("passwordStepForm").style.display = "block";
+                document.getElementById("loginPassword").value = "";
+                generateCaptcha("login");
+                notify(data.message || "Password reset successful! Sign in now.", "success");
+            } catch (err) {
+                notify(err.message || "Failed to reset password.");
+            } finally {
+                btn.disabled = false;
+                btn.querySelector("span").textContent = "Update Password";
+            }
+        });
+
+        window.addEventListener("DOMContentLoaded", () => {
+            setSlide(0);
+            generateCaptcha("login");
+            generateCaptcha("register");
+        });
+    </script>
+
+</body>
+
+</html>

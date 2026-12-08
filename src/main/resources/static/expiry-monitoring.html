@@ -1,0 +1,2396 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expiry Monitoring | Unified Monitoring System</title>
+    <link rel="icon" href="data:,">
+    <script src="js/auth-fetch.js"></script>
+
+    <style>
+        /* ==========================================================================
+           BRAND PURPLE-DOMINANT OUTER VIEWPORT BEAM (SLOW & SMOOTH)
+           ========================================================================== */
+        @property --beam-angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        @keyframes rotateViewportBeam {
+            0% {
+                --beam-angle: 0deg;
+            }
+
+            100% {
+                --beam-angle: 360deg;
+            }
+        }
+
+        @keyframes modalPop {
+            from {
+                opacity: 0;
+                transform: scale(0.97) translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        :root {
+            --primary: #17365d;
+            --purple: #7054d9;
+            --purple-dark: #563ac2;
+            --active: #f0edff;
+            --background: #f6f7fb;
+            --surface: #ffffff;
+            --border: #eceaf4;
+            --text: #24233a;
+            --muted: #64748b;
+            --green: #16a879;
+            --red: #dc5362;
+            --orange: #d98a18;
+
+            --beam-color-1: #7054d9;
+            --beam-color-2: #a855f7;
+            --beam-speed: 14s;
+        }
+
+        body.noc-warning {
+            --beam-color-1: #5b21b6;
+            --beam-color-2: #9333ea;
+            --beam-speed: 11s;
+        }
+
+        body.noc-critical {
+            --beam-color-1: #7054d9;
+            --beam-color-2: #e11d48;
+            --beam-speed: 7s;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            padding: 3px;
+            pointer-events: none;
+            z-index: 99999;
+            background: conic-gradient(from var(--beam-angle),
+                    transparent 0deg,
+                    transparent 275deg,
+                    var(--beam-color-1) 325deg,
+                    var(--beam-color-2) 355deg,
+                    transparent 360deg);
+            -webkit-mask:
+                linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: rotateViewportBeam var(--beam-speed) linear infinite;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            padding: 6px;
+            pointer-events: none;
+            z-index: 99998;
+            filter: blur(8px);
+            opacity: 0.45;
+            background: conic-gradient(from var(--beam-angle),
+                    transparent 0deg,
+                    transparent 285deg,
+                    var(--beam-color-1) 330deg,
+                    var(--beam-color-2) 355deg,
+                    transparent 360deg);
+            -webkit-mask:
+                linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: rotateViewportBeam var(--beam-speed) linear infinite;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Inter, 'Segoe UI', Arial, sans-serif;
+        }
+
+        body {
+            background: var(--background);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* COMMAND CENTER SIDEBAR */
+        .sidebar {
+            width: 246px;
+            min-width: 246px;
+            background: #ffffff;
+            border-right: 1px solid var(--border);
+            padding: 22px 14px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            z-index: 10;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 4px 10px 25px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 12px;
+        }
+
+        .brand-mark-box {
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+            border-radius: 13px;
+            background: linear-gradient(135deg, var(--purple), #9b82f4);
+            display: grid;
+            place-items: center;
+            color: #ffffff;
+            font-size: 22px;
+            font-weight: 800;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-brand strong {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .sidebar-brand span {
+            font-size: 11px;
+            color: var(--muted);
+            font-weight: 400;
+            margin-top: 3px;
+        }
+
+        .menu-heading {
+            font-size: 10px;
+            color: #aaa7bb;
+            font-weight: 800;
+            padding: 18px 12px 9px;
+            letter-spacing: 1.3px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: #69687e;
+            padding: 11px 12px;
+            border-radius: 11px;
+            margin-bottom: 4px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.15s;
+            white-space: nowrap;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: var(--active);
+            color: var(--purple);
+        }
+
+        .nav-icon {
+            width: 22px;
+            min-width: 22px;
+            text-align: center;
+            font-size: 17px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 10px 0;
+            border-top: 1px solid var(--border);
+        }
+
+        .arrow-btn {
+            width: 38px;
+            height: 38px;
+            border: 1px solid var(--border);
+            background: #ffffff;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 18px;
+            color: #69687e;
+            transition: 0.15s;
+        }
+
+        .arrow-btn:hover {
+            background: var(--active);
+            color: var(--purple);
+            border-color: var(--purple);
+        }
+
+        /* PAGE CONTENT & GLASS TOPBAR */
+        .page-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            height: 76px;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 8;
+        }
+
+        .brand {
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .brand span {
+            display: block;
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 400;
+            margin-top: 4px;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            color: var(--muted);
+            flex-wrap: wrap;
+        }
+
+        .cmd-trigger-btn {
+            background: var(--active);
+            color: var(--purple);
+            border: 1px solid #ded8fa;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: 0.2s;
+        }
+
+        .cmd-trigger-btn:hover {
+            background: var(--purple);
+            color: #ffffff;
+        }
+
+        .cmd-trigger-btn kbd {
+            background: #ffffff;
+            border: 1px solid #d5cef7;
+            border-radius: 5px;
+            padding: 1px 6px;
+            font-size: 10.5px;
+            font-family: monospace;
+            color: var(--purple);
+        }
+
+        .compliance-pill {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+
+        .live-badge {
+            background: #e8f8f1;
+            color: var(--green);
+            border: 1px solid #a7f3d0;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+
+        .container {
+            max-width: 1520px;
+            margin: auto;
+            padding: 26px 30px 40px;
+        }
+
+        /* COMMAND HERO BANNER */
+        .page-header {
+            background: linear-gradient(135deg, #1b1738 0%, #2f2166 55%, #5b3ec8 100%);
+            border-radius: 18px;
+            padding: 24px 28px;
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+            box-shadow: 0 14px 34px rgba(55, 38, 120, 0.22);
+        }
+
+        .page-header h1 {
+            font-size: 21px;
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 5px;
+        }
+
+        .page-header p {
+            color: #d8d1f7;
+            font-size: 13px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .auto-refresh-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.14);
+            padding: 9px 13px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            cursor: pointer;
+        }
+
+        /* BUTTONS */
+        .btn {
+            border: none;
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--purple);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: var(--purple-dark);
+        }
+
+        .page-header .btn-primary {
+            background: #ffffff;
+            color: var(--purple-dark);
+        }
+
+        .page-header .btn-primary:hover {
+            background: #f3f0ff;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.26);
+        }
+
+        .btn-outline {
+            background: #ffffff;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+
+        .btn-outline:hover {
+            background: #f8fafc;
+        }
+
+        .page-header .btn-outline {
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .btn-csv {
+            background: #16a879;
+            color: #ffffff;
+        }
+
+        .btn-csv:hover {
+            background: #118c64;
+        }
+
+        .btn:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        /* 5 SUMMARY CARDS */
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 8px 28px rgba(42, 35, 90, .055);
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+        }
+
+        .card.active-card {
+            box-shadow: 0 0 0 3px rgba(112, 84, 217, 0.18);
+            border-color: var(--purple);
+        }
+
+        .card.border-blue {
+            border-left: 4px solid #3b82f6;
+        }
+
+        .card.border-green {
+            border-left: 4px solid #16a879;
+        }
+
+        .card.border-orange {
+            border-left: 4px solid #f59e0b;
+        }
+
+        .card.border-red {
+            border-left: 4px solid #dc5362;
+        }
+
+        .card.border-darkred {
+            border-left: 4px solid #991b1b;
+        }
+
+        .card-label {
+            font-size: 12.5px;
+            color: var(--muted);
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .card h2 {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .card-description {
+            font-size: 11.5px;
+            color: #94a3b8;
+            margin-top: 6px;
+        }
+
+        /* PANELS */
+        .section,
+        .filter-panel,
+        .module-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            margin-bottom: 22px;
+            overflow: hidden;
+            box-shadow: 0 8px 28px rgba(42, 35, 90, .055);
+        }
+
+        .section-header {
+            padding: 20px 23px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .section-header h2 {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .section-header p {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .section-content {
+            padding: 22px;
+        }
+
+        .section-count {
+            font-size: 12px;
+            color: var(--purple);
+            background: var(--active);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 700;
+        }
+
+        .filter-panel {
+            padding: 18px 22px;
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .search-input,
+        .filter-select {
+            padding: 10px 13px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 13px;
+            color: #334155;
+            background: #fafaff;
+            outline: none;
+        }
+
+        .search-input {
+            min-width: 260px;
+            flex: 1;
+        }
+
+        .search-input:focus,
+        .filter-select:focus {
+            border-color: var(--purple);
+            background: #ffffff;
+        }
+
+        .timeline-pills {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+        }
+
+        .timeline-label {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #475569;
+            margin-right: 4px;
+        }
+
+        .pill-btn {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            color: #475569;
+            padding: 6px 13px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .pill-btn:hover {
+            border-color: var(--purple);
+            color: var(--purple);
+        }
+
+        .pill-btn.active {
+            background: var(--purple);
+            color: #ffffff;
+            border-color: var(--purple);
+        }
+
+        .result-counter {
+            margin-left: auto;
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        /* BADGES & PROGRESS BAR */
+        .sector-tag {
+            display: inline-block;
+            background: #f1f5f9;
+            color: #475569;
+            padding: 4px 9px;
+            border-radius: 6px;
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+
+        .impact-badge,
+        .days-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .impact-valid,
+        .days-normal {
+            background: #e8f8f1;
+            color: #16a879;
+        }
+
+        .impact-expiring,
+        .days-warning {
+            background: #fff5e5;
+            color: #d98a18;
+        }
+
+        .impact-expired,
+        .days-critical,
+        .days-expired {
+            background: #fff0f1;
+            color: #dc5362;
+        }
+
+        .impact-collapsed {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        .delivery-badge {
+            display: inline-block;
+            padding: 4px 9px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .delivery-sent {
+            background: #ecfdf5;
+            color: #059669;
+            border: 1px solid #a7f3d0;
+        }
+
+        .delivery-partial {
+            background: #fffbeb;
+            color: #d97706;
+            border: 1px solid #fde68a;
+        }
+
+        .delivery-failed {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+        }
+
+        .delivery-pending {
+            background: #f8fafc;
+            color: #64748b;
+            border: 1px solid #e2e8f0;
+        }
+
+        .life-bar-wrap {
+            width: 100px;
+            height: 5px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+
+        .life-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.3s ease;
+        }
+
+        .action-group {
+            display: flex;
+            gap: 6px;
+            flex-wrap: nowrap;
+        }
+
+        .tbl-btn {
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 6px 9px;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            white-space: nowrap;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-view {
+            background: var(--active);
+            color: var(--purple);
+            border-color: #ddd6fe;
+        }
+
+        .btn-view:hover {
+            background: var(--purple);
+            color: #ffffff;
+        }
+
+        .btn-dl {
+            background: #e8f8f1;
+            color: #16a879;
+            border-color: #a7f3d0;
+        }
+
+        .btn-dl:hover {
+            background: #16a879;
+            color: #ffffff;
+        }
+
+        .btn-verify {
+            background: #eff6ff;
+            color: #2563eb;
+            border-color: #bfdbfe;
+        }
+
+        .btn-verify:hover {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        .btn-cal {
+            background: #fffbeb;
+            color: #b45309;
+            border-color: #fde68a;
+        }
+
+        .btn-cal:hover {
+            background: #d97706;
+            color: #ffffff;
+        }
+
+        .btn-del {
+            background: #fff0f1;
+            color: #dc5362;
+            border-color: #fecaca;
+        }
+
+        .btn-del:hover {
+            background: #dc5362;
+            color: #ffffff;
+        }
+
+        .table-wrapper,
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1100px;
+        }
+
+        th {
+            background: #faf9fd;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .3px;
+        }
+
+        th,
+        td {
+            padding: 14px 12px;
+            text-align: left;
+            border-bottom: 1px solid #f2f0f8;
+            vertical-align: middle;
+        }
+
+        td {
+            font-size: 13px;
+            color: #334155;
+        }
+
+        tbody tr:hover {
+            background: #faf9ff;
+        }
+
+        .cert-name {
+            color: var(--text);
+            font-weight: 700;
+        }
+
+        .cert-domain {
+            font-size: 11.5px;
+            color: var(--muted);
+            margin-top: 3px;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 32px 15px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 17px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 7px;
+            color: #475569;
+        }
+
+        .form-group.full {
+            grid-column: 1 / -1;
+        }
+
+        .field,
+        .module-card input {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            outline: none;
+            font-size: 13px;
+            background: #fafaff;
+        }
+
+        .field:focus,
+        .module-card input:focus {
+            border-color: var(--purple);
+            background: #ffffff;
+        }
+
+        .help-text {
+            font-size: 11.5px;
+            color: var(--muted);
+            margin-top: 6px;
+        }
+
+        .form-actions {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .message {
+            display: none;
+            padding: 13px 16px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .message.error {
+            display: block;
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .message.success {
+            display: block;
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(18, 16, 36, 0.55);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+
+        .modal-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 640px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 24px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 18px;
+        }
+
+        .close-modal {
+            background: #f1f5f9;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-size: 18px;
+            color: #475569;
+            cursor: pointer;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            font-size: 13px;
+        }
+
+        .detail-item {
+            background: #fafaff;
+            padding: 11px 13px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .detail-item.full {
+            grid-column: 1 / -1;
+        }
+
+        .detail-item span {
+            display: block;
+            color: var(--muted);
+            font-size: 11.5px;
+            margin-bottom: 4px;
+        }
+
+        .modal-footer {
+            margin-top: 20px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .history-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .history-controls .field {
+            max-width: 320px;
+        }
+
+        .module-card {
+            padding: 22px;
+        }
+
+        .module-card h2 {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text);
+            margin-bottom: 16px;
+        }
+
+        .module-card .form-group {
+            margin-bottom: 14px;
+        }
+
+        .module-card button[type="submit"] {
+            background: var(--purple);
+            color: #ffffff;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .module-card button[type="submit"]:hover {
+            background: var(--purple-dark);
+        }
+
+        /* COMMAND PALETTE */
+        .cmd-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(14, 11, 30, 0.65);
+            backdrop-filter: blur(5px);
+            z-index: 1500;
+            display: none;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 10vh;
+        }
+
+        .cmd-modal {
+            width: 100%;
+            max-width: 620px;
+            background: #131126;
+            border: 1px solid rgba(112, 84, 217, 0.55);
+            border-radius: 16px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            animation: modalPop 0.16s ease;
+            margin: 0 16px;
+        }
+
+        .cmd-search-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .cmd-search-header input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .cmd-results-list {
+            max-height: 360px;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .cmd-section-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: #8c88ab;
+            padding: 8px 12px 4px;
+        }
+
+        .cmd-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            color: #e6e4f5;
+            font-size: 13.5px;
+            transition: 0.12s;
+            gap: 10px;
+        }
+
+        .cmd-item:hover,
+        .cmd-item.cmd-active {
+            background: rgba(112, 84, 217, 0.35);
+            color: #ffffff;
+        }
+
+        .cmd-item-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .cmd-item-title {
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cmd-item-sub {
+            font-size: 11.5px;
+            color: #9f9cbe;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cmd-badge {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: rgba(168, 85, 247, 0.2);
+            color: #d8b4fe;
+            flex-shrink: 0;
+        }
+
+        .cmd-footer {
+            display: flex;
+            justify-content: space-between;
+            padding: 9px 16px;
+            background: rgba(9, 7, 20, 0.65);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 11px;
+            color: #8c88ab;
+        }
+
+        @media(max-width: 1150px) {
+            .cards {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media(max-width: 750px) {
+            .sidebar {
+                width: 68px;
+                min-width: 68px;
+                padding: 17px 8px;
+            }
+
+            .sidebar-brand,
+            .menu-heading,
+            .nav-text {
+                display: none;
+            }
+
+            .nav-link {
+                justify-content: center;
+                padding: 12px 5px;
+            }
+
+            .container {
+                padding: 18px 12px;
+            }
+
+            .cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .form-grid,
+            .detail-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media print {
+
+            body::before,
+            body::after,
+            .sidebar,
+            .header-actions,
+            .filter-panel,
+            .upload-section,
+            .history-controls,
+            .no-print {
+                display: none !important;
+            }
+
+            .app-layout {
+                display: block;
+            }
+
+            body {
+                background: #ffffff;
+            }
+
+            .container {
+                max-width: 100%;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-layout">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="brand-mark-box">U</div>
+                <div class="sidebar-brand">
+                    <strong>Control Center</strong>
+                    <span>Unified Monitoring System</span>
+                </div>
+            </div>
+
+            <div class="menu-heading">WORKSPACE</div>
+            <a href="dashboard.html" class="nav-link"><span class="nav-icon">▦</span><span
+                    class="nav-text">Dashboard</span></a>
+            <a href="expiry-monitoring.html" class="nav-link active"><span class="nav-icon">🌐</span><span
+                    class="nav-text">Website &amp; SSL</span></a>
+            <a href="ip.html" class="nav-link"><span class="nav-icon">◎</span><span class="nav-text">Network /
+                    IP</span></a>
+            <a href="server-monitoring.html" class="nav-link"><span class="nav-icon">▣</span><span
+                    class="nav-text">Server Monitor</span></a>
+            <a href="endpoint.html" class="nav-link"><span class="nav-icon">▤</span><span class="nav-text">Laptop &amp;
+                    Endpoint</span></a>
+
+            <div class="menu-heading">MANAGEMENT</div>
+            <a href="alerts.html" class="nav-link"><span class="nav-icon">♧</span><span
+                    class="nav-text">Alerts</span></a>
+            <a href="reports.html" class="nav-link"><span class="nav-icon">▥</span><span
+                    class="nav-text">Reports</span></a>
+            <a href="add-resource.html" class="nav-link"><span class="nav-icon">＋</span><span class="nav-text">Add &amp;
+                    Verify Resource</span></a>
+            <a href="settings.html" class="nav-link"><span class="nav-icon">⚙</span><span
+                    class="nav-text">Settings</span></a>
+
+            <div class="sidebar-bottom">
+                <button class="arrow-btn" onclick="window.location.href='dashboard.html'"
+                    title="Previous: Dashboard">←</button>
+                <button class="arrow-btn" onclick="window.location.href='ip.html'" title="Next: Network / IP">→</button>
+            </div>
+        </aside>
+
+        <!-- PAGE CONTENT -->
+        <div class="page-content">
+
+            <header class="topbar">
+                <div class="brand">
+                    CERTIFICATE &amp; EXPIRY MONITORING
+                    <span>Multi-Sector Lifecycle Tracking, Post-Expiry Health &amp; Notification Telemetry</span>
+                </div>
+                <div class="topbar-right">
+                    <button type="button" class="cmd-trigger-btn" onclick="openCommandPalette()">🔍 Quick Jump
+                        <kbd>Ctrl+K</kbd></button>
+                    <span class="compliance-pill" id="complianceBadge">Compliance: 100%</span>
+                    <span class="live-badge" id="lastUpdatedBadge">Last updated: Loading...</span>
+                </div>
+            </header>
+
+            <main class="container">
+
+                <div class="page-header">
+                    <div>
+                        <h1>Certificate &amp; SSL Expiry Monitor</h1>
+                        <p>Filter by lifecycle status or expiry window, auto-escalate critical expiries to Alerts, and
+                            download compliance reports.</p>
+                    </div>
+
+                    <div class="header-actions">
+                        <label class="auto-refresh-label">
+                            <input type="checkbox" id="autoRefreshToggle" onchange="toggleAutoRefresh()"> Auto-Refresh
+                            (15s)
+                        </label>
+                        <button class="btn btn-primary" id="checkAllRenewalsBtn" onclick="runGlobalPostExpiryCheck()">⚡
+                            Verify Renewals &amp; Notify</button>
+                        <button class="btn btn-csv" onclick="exportAllExcel()">Export All CSV</button>
+                        <button class="btn btn-outline" onclick="window.print()">Print PDF</button>
+                        <button class="btn btn-secondary" onclick="toggleUploadPanel()">+ Upload Certificate</button>
+                    </div>
+                </div>
+
+                <div id="messageBox" class="message" role="status"></div>
+
+                <!-- 5 INTERACTIVE SUMMARY CARDS -->
+                <section class="cards">
+                    <div class="card border-blue active-card" id="cardAll" onclick="filterByCard('ALL')">
+                        <p class="card-label">Total Certificates</p>
+                        <h2 id="totalCount">0</h2>
+                        <p class="card-description">All registered sectors</p>
+                    </div>
+                    <div class="card border-green" id="cardValid" onclick="filterByCard('VALID')">
+                        <p class="card-label">Valid / Safe</p>
+                        <h2 id="validCount" style="color:#16a879;">0</h2>
+                        <p class="card-description">Active &gt; 30 days remaining</p>
+                    </div>
+                    <div class="card border-orange" id="cardExpiring" onclick="filterByCard('EXPIRING')">
+                        <p class="card-label">Expiring (0–30 Days)</p>
+                        <h2 id="expiringCount" style="color:#d98a18;">0</h2>
+                        <p class="card-description">Upcoming renewal window</p>
+                    </div>
+                    <div class="card border-red" id="cardExpired" onclick="filterByCard('EXPIRED')">
+                        <p class="card-label">Expired (Unrenewed)</p>
+                        <h2 id="expiredCount" style="color:#dc5362;">0</h2>
+                        <p class="card-description">0–3 days overdue</p>
+                    </div>
+                    <div class="card border-darkred" id="cardCollapsed" onclick="filterByCard('COLLAPSED')">
+                        <p class="card-label">Collapsed (&gt;3d Overdue)</p>
+                        <h2 id="collapsedCount" style="color:#991b1b;">0</h2>
+                        <p class="card-description">Critical service/compliance risk</p>
+                    </div>
+                </section>
+
+                <!-- COLLAPSIBLE CERTIFICATE UPLOAD PANEL -->
+                <section class="section upload-section" id="uploadPanel" style="display:none;">
+                    <div class="section-header">
+                        <div>
+                            <h2>Upload &amp; Verify Certificate</h2>
+                            <p>Register certificates across any sector and configure Mail + SMS alerts for Owner, IT
+                                Admin, and IT Head.</p>
+                        </div>
+                        <button class="btn btn-outline" onclick="toggleUploadPanel()">✕ Close</button>
+                    </div>
+
+                    <div class="section-content">
+                        <form id="uploadForm">
+                            <div class="form-grid">
+                                <div class="form-group full">
+                                    <label for="certificateFile">Certificate File (.cer, .crt, .pem, .der, .p7b, .p12,
+                                        .pfx) *</label>
+                                    <input class="field" type="file" id="certificateFile" name="certificateFile"
+                                        accept=".cer,.crt,.pem,.der,.p7b,.p12,.pfx" required>
+                                    <p class="help-text">Maximum file size: 5 MB.</p>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="category">Sector / Category *</label>
+                                    <select class="field" id="category" name="category" required>
+                                        <option value="">-- Select Sector / Category --</option>
+                                        <option value="IT & SSL Security">IT &amp; SSL Security</option>
+                                        <option value="Education & Academic">Education &amp; Academic</option>
+                                        <option value="Government & Legal">Government &amp; Legal</option>
+                                        <option value="Healthcare & Medical">Healthcare &amp; Medical</option>
+                                        <option value="Banking & Finance">Banking &amp; Finance</option>
+                                        <option value="ISO & Quality Compliance">ISO &amp; Quality Compliance</option>
+                                        <option value="Corporate & HR">Corporate &amp; HR</option>
+                                        <option value="Cloud & DevOps">Cloud &amp; DevOps</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="certificateType">Certificate Type *</label>
+                                    <select class="field" id="certificateType" name="certificateType" required>
+                                        <option value="SSL/TLS">SSL/TLS</option>
+                                        <option value="Academic / Degree">Academic / Degree</option>
+                                        <option value="ISO / Quality Audit">ISO / Quality Audit</option>
+                                        <option value="Government / Identity">Government / Identity</option>
+                                        <option value="Medical / License">Medical / License</option>
+                                        <option value="Code Signing">Code Signing</option>
+                                        <option value="Client Authentication">Client Authentication</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="certificatePassword">P12/PFX Password</label>
+                                    <input class="field" type="password" id="certificatePassword" name="password"
+                                        autocomplete="new-password" placeholder="Required only for P12/PFX">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="userEmail">Certificate Owner Email *</label>
+                                    <input class="field" type="email" id="userEmail" name="userEmail"
+                                        placeholder="owner@example.com" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="itAdminEmail">IT Admin Email *</label>
+                                    <input class="field" type="email" id="itAdminEmail" name="itAdminEmail"
+                                        placeholder="admin@example.com" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="itHeadEmail">IT Head Email *</label>
+                                    <input class="field" type="email" id="itHeadEmail" name="itHeadEmail"
+                                        placeholder="ithead@example.com" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Certificate Owner Mobile *</label>
+                                    <div style="display:flex; gap:10px;">
+                                        <select class="field" id="userCountryCode" name="userCountryCode" required
+                                            style="width:125px;">
+                                            <option value="+91" selected>IN (+91)</option>
+                                            <option value="+1">US (+1)</option>
+                                            <option value="+44">UK (+44)</option>
+                                            <option value="+971">UAE (+971)</option>
+                                        </select>
+                                        <input class="field" type="tel" id="userPhone" name="userPhone"
+                                            placeholder="10-digit number" maxlength="10" minlength="10"
+                                            pattern="[0-9]{10}" required>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>IT Admin Mobile *</label>
+                                    <div style="display:flex; gap:10px;">
+                                        <select class="field" id="itAdminCountryCode" name="itAdminCountryCode" required
+                                            style="width:125px;">
+                                            <option value="+91" selected>IN (+91)</option>
+                                            <option value="+1">US (+1)</option>
+                                            <option value="+44">UK (+44)</option>
+                                            <option value="+971">UAE (+971)</option>
+                                        </select>
+                                        <input class="field" type="tel" id="itAdminPhone" name="itAdminPhone"
+                                            placeholder="10-digit number" maxlength="10" minlength="10"
+                                            pattern="[0-9]{10}" required>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>IT Head Mobile *</label>
+                                    <div style="display:flex; gap:10px;">
+                                        <select class="field" id="itHeadCountryCode" name="itHeadCountryCode" required
+                                            style="width:125px;">
+                                            <option value="+91" selected>IN (+91)</option>
+                                            <option value="+1">US (+1)</option>
+                                            <option value="+44">UK (+44)</option>
+                                            <option value="+971">UAE (+971)</option>
+                                        </select>
+                                        <input class="field" type="tel" id="itHeadPhone" name="itHeadPhone"
+                                            placeholder="10-digit number" maxlength="10" minlength="10"
+                                            pattern="[0-9]{10}" required>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button class="btn btn-primary" type="submit" id="uploadButton">Upload &amp; Verify
+                                    Certificate</button>
+                                <button class="btn btn-outline" type="reset">Clear Form</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- FILTER & TIMELINE BAR -->
+                <div class="filter-panel">
+                    <div class="filter-row">
+                        <input type="text" class="search-input" id="searchBox"
+                            placeholder="Search certificate name, domain, issuer, or type..." oninput="applyFilters()">
+
+                        <select class="filter-select" id="statusFilterBox" onchange="applyFilters()">
+                            <option value="ALL">All Statuses</option>
+                            <option value="VALID">Valid (Safe)</option>
+                            <option value="EXPIRING">Expiring Soon</option>
+                            <option value="EXPIRED">Expired (0–3 Days)</option>
+                            <option value="COLLAPSED">Collapsed (&gt;3 Days Overdue)</option>
+                        </select>
+
+                        <select class="filter-select" id="sectorFilterBox" onchange="applyFilters()">
+                            <option value="ALL">All Sectors / Categories</option>
+                            <option value="IT & SSL Security">IT &amp; SSL Security</option>
+                            <option value="Education & Academic">Education &amp; Academic</option>
+                            <option value="Government & Legal">Government &amp; Legal</option>
+                            <option value="Healthcare & Medical">Healthcare &amp; Medical</option>
+                            <option value="Banking & Finance">Banking &amp; Finance</option>
+                            <option value="ISO & Quality Compliance">ISO &amp; Quality Compliance</option>
+                            <option value="Corporate & HR">Corporate &amp; HR</option>
+                            <option value="Cloud & DevOps">Cloud &amp; DevOps</option>
+                            <option value="Other">Other</option>
+                        </select>
+
+                        <button class="btn btn-outline" onclick="resetFilters()">Reset Filters</button>
+                    </div>
+
+                    <div class="timeline-pills">
+                        <span class="timeline-label">Expiry Timeline:</span>
+                        <button class="pill-btn active" data-days="ALL" onclick="setTimelineFilter('ALL')">All
+                            Timelines</button>
+                        <button class="pill-btn" data-days="7" onclick="setTimelineFilter('7')">Within 7 Days</button>
+                        <button class="pill-btn" data-days="30" onclick="setTimelineFilter('30')">Within 30
+                            Days</button>
+                        <button class="pill-btn" data-days="60" onclick="setTimelineFilter('60')">Within 60
+                            Days</button>
+                        <button class="pill-btn" data-days="90" onclick="setTimelineFilter('90')">Within 90
+                            Days</button>
+                        <span class="result-counter" id="resultInfo">Showing 0 certificates</span>
+                    </div>
+                </div>
+
+                <!-- UNIFIED CERTIFICATES TABLE -->
+                <section class="section">
+                    <div class="section-header">
+                        <div>
+                            <h2>Certificate Inventory &amp; Notification Delivery Status</h2>
+                            <p>Comprehensive view of certificate validity, post-expiry health, backend Mail/SMS delivery
+                                logs, and individual reports.</p>
+                        </div>
+                        <span class="section-count" id="tableBadge">0 Certificates</span>
+                    </div>
+                    <div class="section-content">
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Certificate Name</th>
+                                        <th>Sector / Category</th>
+                                        <th>Type</th>
+                                        <th>Expiry Date</th>
+                                        <th>Timeline</th>
+                                        <th>Lifecycle Status</th>
+                                        <th>Notification Delivery</th>
+                                        <th class="no-print">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="certificatesTableBody">
+                                    <tr>
+                                        <td colspan="8" class="empty">Loading certificate inventory...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- RENEWAL HISTORY -->
+                <section class="section">
+                    <div class="section-header">
+                        <div>
+                            <h2>Certificate Renewal History</h2>
+                            <p>Audit log of previous and renewed certificate validity dates.</p>
+                        </div>
+                    </div>
+                    <div class="section-content">
+                        <div class="history-controls">
+                            <select class="field" id="historyCertificate">
+                                <option value="">Select a certificate</option>
+                            </select>
+                            <button class="btn btn-primary" onclick="loadRenewalHistory()">View Renewal History</button>
+                        </div>
+                        <div class="table-wrapper" style="margin-top:20px">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Certificate</th>
+                                        <th>Old Expiry Date</th>
+                                        <th>New Expiry Date</th>
+                                        <th>Renewed At</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historyTable">
+                                    <tr>
+                                        <td colspan="4" class="empty">Select a certificate to view its renewal history.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ADD WEBSITE FORM -->
+                <div class="module-card">
+                    <h2>Add Website</h2>
+                    <form id="addWebsiteForm">
+                        <div class="form-group">
+                            <label for="websiteName">Website Name</label>
+                            <input type="text" id="websiteName" placeholder="Enter website name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="websiteUrl">Website URL</label>
+                            <input type="url" id="websiteUrl" placeholder="https://example.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="websiteEmail">Notification Email</label>
+                            <input type="email" id="websiteEmail" placeholder="Enter notification email">
+                        </div>
+                        <button type="submit">Add Website</button>
+                    </form>
+                </div>
+
+                <!-- WEBSITE MONITORING -->
+                <div class="module-card">
+                    <h2>Website Monitoring</h2>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Website Name</th>
+                                    <th>URL</th>
+                                    <th>Status</th>
+                                    <th>HTTP Code</th>
+                                    <th>Response Time</th>
+                                    <th>Last Checked</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="websiteTableBody">
+                                <tr>
+                                    <td colspan="7" class="empty">Loading websites...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- CERTIFICATE DETAILS POPUP MODAL -->
+    <div class="modal-backdrop" id="certDetailModal" onclick="closeCertModal()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 id="modalCertTitle">Certificate Details</h3>
+                <button class="close-modal" onclick="closeCertModal()">×</button>
+            </div>
+            <div class="detail-grid" id="modalCertBody"></div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" id="modalCalendarBtn">📅 Add Calendar Reminder (.ics)</button>
+                <button class="btn btn-csv" id="modalDownloadBtn">⬇ Download Certificate Report</button>
+                <button class="btn btn-outline" onclick="closeCertModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- COMMAND PALETTE MODAL -->
+    <div id="cmdBackdrop" class="cmd-backdrop" onclick="if(event.target.id==='cmdBackdrop') closeCommandPalette()">
+        <div class="cmd-modal" onclick="event.stopPropagation()">
+            <div class="cmd-search-header">
+                <span style="font-size:16px; color:#c084fc;">⌘</span>
+                <input type="text" id="cmdSearchInput"
+                    placeholder="Jump to any Module, Certificate, Website, or Filter..."
+                    oninput="renderCommandResults()" onkeydown="handleCommandKeys(event)">
+                <button type="button" onclick="closeCommandPalette()"
+                    style="background:rgba(255,255,255,0.08); border:none; color:#9f9cbe; padding:4px 8px; border-radius:6px; font-size:11px; cursor:pointer;">ESC</button>
+            </div>
+            <div id="cmdResultsList" class="cmd-results-list"></div>
+            <div class="cmd-footer">
+                <span>↑↓ Navigate &bull; Enter Open &bull; Esc Close</span>
+                <span>Unified Command Search</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ROOT_BASE = window.UMS_BASE_URL;
+        const API_BASE = `${ROOT_BASE}/api/resources`;
+        const WEBSITE_API = `${ROOT_BASE}/api/websites`;
+        const ALERTS_API = `${ROOT_BASE}/api/api-alerts`;
+
+        let allCertificates = [];
+        let filteredCertificates = [];
+        let allWebsites = [];
+        let selectedTimeline = "ALL";
+        let autoRefreshTimer = null;
+        let cmdFilteredItems = [];
+        let cmdSelectedIndex = 0;
+
+        let syncedAlertKeys = new Set(JSON.parse(localStorage.getItem("ums_cert_alert_keys") || "[]"));
+
+        function escapeHTML(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function formatDate(dt) {
+            if (!dt) return "-";
+            const d = new Date(dt);
+            return isNaN(d.getTime()) ? String(dt) : d.toLocaleString();
+        }
+
+        function showMessage(msg, type = "success") {
+            const box = document.getElementById("messageBox");
+            box.textContent = msg;
+            box.className = "message " + type;
+            setTimeout(() => { box.className = "message"; box.textContent = ""; }, 4500);
+        }
+
+        /* COMMAND PALETTE (MODULES + CERTIFICATES + WEBSITES) */
+        function openCommandPalette() {
+            const backdrop = document.getElementById("cmdBackdrop");
+            const input = document.getElementById("cmdSearchInput");
+            backdrop.style.display = "flex";
+            input.value = "";
+            cmdSelectedIndex = 0;
+            renderCommandResults();
+            setTimeout(() => input.focus(), 20);
+        }
+
+        function closeCommandPalette() { document.getElementById("cmdBackdrop").style.display = "none"; }
+
+        function buildCommandCatalog() {
+            const modules = [
+                { group: "Unified Modules", icon: "▦", title: "Dashboard (Control Center)", sub: "Main unified infrastructure overview", badge: "PAGE", action: () => window.location.href = "dashboard.html" },
+                { group: "Unified Modules", icon: "🌐", title: "Website & SSL Expiry Monitoring", sub: "Multi-sector certificate lifecycle & renewals", badge: "CURRENT", action: () => closeCommandPalette() },
+                { group: "Unified Modules", icon: "◎", title: "Network / IP Monitor", sub: "Ping latency, packet loss & IP reachability", badge: "MODULE", action: () => window.location.href = "ip.html" },
+                { group: "Unified Modules", icon: "▣", title: "Server Infrastructure Monitor", sub: "CPU, RAM, Disk & host telemetry", badge: "MODULE", action: () => window.location.href = "server-monitoring.html" },
+                { group: "Unified Modules", icon: "▤", title: "Laptop & Endpoint Monitor", sub: "Workstation health & agent status", badge: "MODULE", action: () => window.location.href = "endpoint.html" },
+                { group: "Unified Modules", icon: "♧", title: "Incident Command Center (Alerts)", sub: "Live SRE triage, AI Co-Pilot & SLA escalations", badge: "ALERTS", action: () => window.location.href = "alerts.html" },
+                { group: "Unified Modules", icon: "▥", title: "Reports & Audit Logs", sub: "Compliance and incident export center", badge: "MODULE", action: () => window.location.href = "reports.html" },
+                { group: "Unified Modules", icon: "＋", title: "Add & Verify Resource", sub: "Register new servers, APIs, IPs, or certificates", badge: "ACTION", action: () => window.location.href = "add-resource.html" },
+                { group: "Unified Modules", icon: "⚙", title: "Settings & Thresholds", sub: "Configure SMTP, SMS & alert policies", badge: "CONFIG", action: () => window.location.href = "settings.html" },
+                { group: "Quick Actions", icon: "🚨", title: "Show Collapsed Certificates (>3d Overdue)", sub: "Filter critical service/compliance risks", badge: "FILTER", action: () => { filterByCard("COLLAPSED"); closeCommandPalette(); } },
+                { group: "Quick Actions", icon: "⚠️", title: "Show Expiring Soon (0–30 Days)", sub: "Filter upcoming renewal window", badge: "FILTER", action: () => { filterByCard("EXPIRING"); closeCommandPalette(); } },
+                { group: "Quick Actions", icon: "📤", title: "Upload & Verify New Certificate", sub: "Open certificate registration panel", badge: "UPLOAD", action: () => { closeCommandPalette(); toggleUploadPanel(); } }
+            ];
+
+            const websiteItems = allWebsites.slice(0, 20).map(site => {
+                const isUp = String(site.status || "").toUpperCase() === "UP";
+                const siteName = site.name || site.websiteName || site.url || "Website";
+                return {
+                    group: "Monitored Websites",
+                    icon: isUp ? "🌐" : "🔴",
+                    title: `${siteName} (${site.status || "UNKNOWN"})`,
+                    sub: `${site.url} • HTTP ${site.httpCode ?? site.httpStatusCode ?? "-"} • ${site.responseTime != null ? site.responseTime + " ms" : "N/A"}`,
+                    badge: "OPEN ↗",
+                    action: () => { closeCommandPalette(); window.open(site.url, "_blank", "noopener,noreferrer"); }
+                };
+            });
+
+            const certItems = allCertificates.slice(0, 25).map(c => {
+                const st = classifyCertificate(c);
+                const name = c.certificateName || c.name || "Certificate";
+                return {
+                    group: "Certificates",
+                    icon: st.code === "COLLAPSED" || st.code === "EXPIRED" ? "🔴" : (st.code === "EXPIRING" ? "🟠" : "🟢"),
+                    title: `${name} (${c.category || "SSL"})`,
+                    sub: `${c.domainName || c.issuer || "No domain"} • Expires: ${c.expiryDate || c.validTo || "N/A"}`,
+                    badge: st.label.toUpperCase(),
+                    action: () => { closeCommandPalette(); openCertModal(c.id); }
+                };
+            });
+
+            return [...modules, ...websiteItems, ...certItems];
+        }
+
+        function renderCommandResults() {
+            const q = document.getElementById("cmdSearchInput").value.toLowerCase().trim();
+            const catalog = buildCommandCatalog();
+            cmdFilteredItems = q
+                ? catalog.filter(item => item.title.toLowerCase().includes(q) || item.sub.toLowerCase().includes(q) || item.badge.toLowerCase().includes(q))
+                : catalog.slice(0, 16);
+
+            if (cmdSelectedIndex >= cmdFilteredItems.length) cmdSelectedIndex = 0;
+
+            const container = document.getElementById("cmdResultsList");
+            if (cmdFilteredItems.length === 0) {
+                container.innerHTML = `<div style="padding:24px; text-align:center; color:#8c88ab; font-size:13px;">No matching modules, websites, or certificates found.</div>`;
+                return;
+            }
+
+            let lastGroup = "";
+            container.innerHTML = cmdFilteredItems.map((item, idx) => {
+                const groupHeader = item.group !== lastGroup ? `<div class="cmd-section-label">${escapeHTML(item.group)}</div>` : "";
+                lastGroup = item.group;
+                return `
+                    ${groupHeader}
+                    <div class="cmd-item ${idx === cmdSelectedIndex ? "cmd-active" : ""}" onmouseenter="cmdSelectedIndex=${idx}" onclick="executeCommandItem(${idx})">
+                        <div class="cmd-item-left">
+                            <span style="font-size:16px;">${item.icon}</span>
+                            <div style="min-width:0;">
+                                <div class="cmd-item-title">${escapeHTML(item.title)}</div>
+                                <div class="cmd-item-sub">${escapeHTML(item.sub)}</div>
+                            </div>
+                        </div>
+                        <span class="cmd-badge">${escapeHTML(item.badge)}</span>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function executeCommandItem(idx) {
+            const item = cmdFilteredItems[idx];
+            if (item && typeof item.action === "function") item.action();
+        }
+
+        function handleCommandKeys(e) {
+            if (e.key === "ArrowDown") { e.preventDefault(); cmdSelectedIndex = (cmdSelectedIndex + 1) % Math.max(1, cmdFilteredItems.length); renderCommandResults(); }
+            else if (e.key === "ArrowUp") { e.preventDefault(); cmdSelectedIndex = (cmdSelectedIndex - 1 + Math.max(1, cmdFilteredItems.length)) % Math.max(1, cmdFilteredItems.length); renderCommandResults(); }
+            else if (e.key === "Enter") { e.preventDefault(); executeCommandItem(cmdSelectedIndex); }
+            else if (e.key === "Escape") { closeCommandPalette(); }
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                document.getElementById("cmdBackdrop").style.display === "flex" ? closeCommandPalette() : openCommandPalette();
+            } else if (e.key === "Escape") { closeCertModal(); closeCommandPalette(); }
+        });
+
+        /* ALERTS BRIDGE (certificate alerts are generated server-side by CertificateExpiryAlertService) */
+        async function bridgeCriticalExpiriesToAlerts(_certificates) {
+            // Handled server-side without invalid POST /api/api-alerts calls
+        }
+
+        /* CALENDAR (.ICS) EXPORT */
+        function downloadCalendarReminder(certId) {
+            const cert = allCertificates.find(c => Number(c.id) === Number(certId));
+            if (!cert) return;
+
+            const expStr = String(cert.expiryDate || cert.validTo || cert.notAfter || "").slice(0, 10).replace(/-/g, "");
+            if (!/^\d{8}$/.test(expStr)) { showMessage("Valid expiry date not available for calendar export.", "error"); return; }
+
+            const name = cert.certificateName || cert.name || "Certificate";
+            const icsContent = [
+                "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Unified Monitoring System//Expiry Engine//EN",
+                "BEGIN:VEVENT",
+                `UID:cert-expiry-${cert.id}-${Date.now()}@ums.local`,
+                `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+                `DTSTART;VALUE=DATE:${expStr}`,
+                `SUMMARY:[RENEWAL DUE] ${name} (${cert.category || "SSL"})`,
+                `DESCRIPTION:Certificate ${name} expires on ${cert.expiryDate || cert.validTo}. Owner: ${cert.userEmail || "N/A"} | IT Admin: ${cert.itAdminEmail || "N/A"}`,
+                "BEGIN:VALARM", "TRIGGER:-P7D", "ACTION:DISPLAY", "DESCRIPTION:Certificate Renewal Reminder (7 Days Remaining)", "END:VALARM",
+                "END:VEVENT", "END:VCALENDAR"
+            ].join("\r\n");
+
+            const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `${name.replace(/[^a-z0-9]/gi, "_")}_Renewal_Reminder.ics`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showMessage("Calendar (.ics) renewal reminder downloaded!", "success");
+        }
+
+        /* CERTIFICATE & LIFECYCLE LOGIC */
+        function toggleAutoRefresh() {
+            const isChecked = document.getElementById("autoRefreshToggle").checked;
+            if (isChecked) {
+                autoRefreshTimer = setInterval(() => { loadCertificates(); loadWebsites(); }, 15000);
+                showMessage("Auto-refresh enabled (syncing every 15 seconds).", "success");
+            } else if (autoRefreshTimer) { clearInterval(autoRefreshTimer); autoRefreshTimer = null; }
+        }
+
+        function toggleUploadPanel() {
+            const panel = document.getElementById("uploadPanel");
+            panel.style.display = panel.style.display === "none" ? "block" : "none";
+            if (panel.style.display === "block") panel.scrollIntoView({ behavior: "smooth" });
+        }
+
+        function filterByCard(statusCode) {
+            document.getElementById("statusFilterBox").value = statusCode;
+            ["cardAll", "cardValid", "cardExpiring", "cardExpired", "cardCollapsed"].forEach(id => document.getElementById(id).classList.remove("active-card"));
+            const cardMap = { ALL: "cardAll", VALID: "cardValid", EXPIRING: "cardExpiring", EXPIRED: "cardExpired", COLLAPSED: "cardCollapsed" };
+            if (cardMap[statusCode]) document.getElementById(cardMap[statusCode]).classList.add("active-card");
+            applyFilters();
+        }
+
+        function getDaysRemaining(expiryDate) {
+            if (!expiryDate) return null;
+            const str = String(expiryDate).trim();
+            const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(str);
+            const today = new Date();
+            const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+            if (!match) {
+                const parsed = new Date(str);
+                if (isNaN(parsed.getTime())) return null;
+                return Math.round((Date.UTC(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()) - todayUTC) / 86400000);
+            }
+            return Math.round((Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) - todayUTC) / 86400000);
+        }
+
+        function classifyCertificate(cert) {
+            const days = getDaysRemaining(cert.expiryDate || cert.validTo || cert.notAfter);
+            const backendState = String(cert.healthStatus || cert.status || "").toUpperCase();
+            if (backendState === "COLLAPSED" || (days !== null && days < -3)) return { code: "COLLAPSED", label: "Collapsed", badgeClass: "impact-collapsed" };
+            if (backendState === "EXPIRED_UNRENEWED" || backendState === "EXPIRED" || (days !== null && days < 0)) return { code: "EXPIRED", label: "Expired", badgeClass: "impact-expired" };
+            if (days !== null && days >= 0 && days <= 30) return { code: "EXPIRING", label: "Expiring", badgeClass: "impact-expiring" };
+            return { code: "VALID", label: "Valid", badgeClass: "impact-valid" };
+        }
+
+        function getNotificationDelivery(cert) {
+            const rawStatus = String(cert.notificationStatus || cert.alertStatus || "").toUpperCase();
+            const mailSent = cert.mailSent === true || cert.emailSent === true || rawStatus.includes("MAIL") || rawStatus.includes("EMAIL") || rawStatus === "SENT" || rawStatus === "DELIVERED";
+            const smsSent = cert.smsSent === true || rawStatus.includes("SMS") || rawStatus === "SENT" || rawStatus === "DELIVERED";
+            const lastNotified = cert.lastNotifiedAt || cert.notifiedAt;
+
+            if (rawStatus.includes("FAIL")) return { text: "✕ Delivery Failed", css: "delivery-failed", detail: cert.notificationError || "Backend SMTP/SMS gateway error" };
+            if (mailSent && smsSent) return { text: "✓ Mail + SMS Delivered", css: "delivery-sent", detail: lastNotified ? "Delivered at " + formatDate(lastNotified) : "Mail & SMS confirmed by backend" };
+            if (mailSent || smsSent) {
+                const channel = mailSent ? "Mail Delivered (SMS Pending)" : "SMS Delivered (Mail Pending)";
+                return { text: "◐ " + channel, css: "delivery-partial", detail: lastNotified ? "Updated at " + formatDate(lastNotified) : channel };
+            }
+            return { text: "⏳ Scheduled / Not Sent", css: "delivery-pending", detail: "Awaiting alert threshold or manual trigger" };
+        }
+
+        function setTimelineFilter(days) {
+            selectedTimeline = days;
+            document.querySelectorAll(".pill-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.days === days));
+            applyFilters();
+        }
+
+        function resetFilters() {
+            document.getElementById("searchBox").value = "";
+            document.getElementById("sectorFilterBox").value = "ALL";
+            filterByCard("ALL");
+            setTimelineFilter("ALL");
+        }
+
+        function applyFilters() {
+            const searchValue = document.getElementById("searchBox").value.toLowerCase().trim();
+            const statusFilter = document.getElementById("statusFilterBox").value;
+            const sectorFilter = document.getElementById("sectorFilterBox").value;
+
+            filteredCertificates = allCertificates.filter(cert => {
+                const expDate = cert.expiryDate || cert.validTo || cert.notAfter;
+                const days = getDaysRemaining(expDate);
+                const statusObj = classifyCertificate(cert);
+                const searchText = [cert.certificateName || cert.name || "", cert.domainName, cert.certificateType, cert.category, cert.issuer, statusObj.label].join(" ").toLowerCase();
+
+                const matchesSearch = searchText.includes(searchValue);
+                const matchesStatus = statusFilter === "ALL" || statusObj.code === statusFilter;
+                const matchesSector = sectorFilter === "ALL" || (cert.category || "General") === sectorFilter;
+                const matchesTimeline = selectedTimeline === "ALL" || (days !== null && days >= 0 && days <= Number(selectedTimeline));
+
+                return matchesSearch && matchesStatus && matchesSector && matchesTimeline;
+            });
+
+            renderTable(filteredCertificates);
+        }
+
+        function renderTable(certificates) {
+            const tbody = document.getElementById("certificatesTableBody");
+            tbody.replaceChildren();
+            document.getElementById("tableBadge").textContent = certificates.length + " Certificates";
+            document.getElementById("resultInfo").textContent = "Showing " + certificates.length + " of " + allCertificates.length + " certificates";
+
+            if (certificates.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="empty">No certificates match the selected filters.</td></tr>';
+                return;
+            }
+
+            const sorted = [...certificates].sort((a, b) => (getDaysRemaining(a.expiryDate || a.validTo || a.notAfter) ?? 99999) - (getDaysRemaining(b.expiryDate || b.validTo || b.notAfter) ?? 99999));
+
+            sorted.forEach(cert => {
+                const row = document.createElement("tr");
+                const expDate = cert.expiryDate || cert.validTo || cert.notAfter;
+                const days = getDaysRemaining(expDate);
+                const statusObj = classifyCertificate(cert);
+                const deliveryObj = getNotificationDelivery(cert);
+                const certName = cert.certificateName || cert.name || "Unnamed Certificate";
+
+                let timeLabel = "Invalid Date", timeCss = "days-expired", barPct = 0, barColor = "#dc5362";
+                if (days !== null) {
+                    if (days < 0) { timeLabel = Math.abs(days) + "d Overdue"; timeCss = "days-expired"; barPct = 100; barColor = "#991b1b"; }
+                    else if (days === 0) { timeLabel = "Expires Today"; timeCss = "days-critical"; barPct = 10; barColor = "#dc5362"; }
+                    else if (days <= 7) { timeLabel = days + " Days Left"; timeCss = "days-critical"; barPct = Math.max(12, Math.round((days / 90) * 100)); barColor = "#dc5362"; }
+                    else if (days <= 30) { timeLabel = days + " Days Left"; timeCss = "days-warning"; barPct = Math.round((days / 90) * 100); barColor = "#d98a18"; }
+                    else { timeLabel = days + " Days Left"; timeCss = "days-normal"; barPct = Math.min(100, Math.round((days / 90) * 100)); barColor = "#16a879"; }
+                }
+
+                row.innerHTML = `
+                    <td><div class="cert-name">${escapeHTML(certName)}</div><div class="cert-domain">${escapeHTML(cert.domainName || cert.issuer || "")}</div></td>
+                    <td><span class="sector-tag">${escapeHTML(cert.category || "General")}</span></td>
+                    <td>${escapeHTML(cert.certificateType || "SSL/TLS")}</td>
+                    <td>${escapeHTML(expDate || "N/A")}</td>
+                    <td><span class="days-badge ${timeCss}">${timeLabel}</span><div class="life-bar-wrap"><div class="life-bar-fill" style="width:${barPct}%; background:${barColor};"></div></div></td>
+                    <td><span class="impact-badge ${statusObj.badgeClass}">${statusObj.label}</span></td>
+                    <td><span class="delivery-badge ${deliveryObj.css}" title="${escapeHTML(deliveryObj.detail)}">${escapeHTML(deliveryObj.text)}</span></td>
+                    <td class="no-print">
+                        <div class="action-group">
+                            <button class="tbl-btn btn-view" onclick="openCertModal(${Number(cert.id)})">View</button>
+                            <button class="tbl-btn btn-dl" onclick="downloadSingleCertReport(${Number(cert.id)})">⬇ Report</button>
+                            <button class="tbl-btn btn-cal" onclick="downloadCalendarReminder(${Number(cert.id)})" title="Add .ics Calendar Reminder">📅</button>
+                            <button class="tbl-btn btn-verify" onclick="verifySingleRenewalAndNotify(${Number(cert.id)}, this)">↻ Verify</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function updateSummaryCards(certificates) {
+            let valid = 0, expiring = 0, expired = 0, collapsed = 0;
+            certificates.forEach(cert => {
+                const st = classifyCertificate(cert).code;
+                if (st === "VALID") valid++;
+                else if (st === "EXPIRING") expiring++;
+                else if (st === "EXPIRED") expired++;
+                else if (st === "COLLAPSED") collapsed++;
+            });
+
+            document.getElementById("totalCount").textContent = certificates.length;
+            document.getElementById("validCount").textContent = valid;
+            document.getElementById("expiringCount").textContent = expiring;
+            document.getElementById("expiredCount").textContent = expired;
+            document.getElementById("collapsedCount").textContent = collapsed;
+
+            document.body.classList.remove("noc-critical", "noc-warning");
+            if (collapsed > 0 || expired > 0) document.body.classList.add("noc-critical");
+            else if (expiring > 0) document.body.classList.add("noc-warning");
+
+            const total = certificates.length;
+            const compliancePct = total > 0 ? Math.round(((valid + expiring) / total) * 100) : 100;
+            const compBadge = document.getElementById("complianceBadge");
+            compBadge.textContent = `Compliance: ${compliancePct}%`;
+            if (compliancePct < 80) { compBadge.style.background = "#fef2f2"; compBadge.style.color = "#dc5362"; compBadge.style.borderColor = "#fecaca"; }
+            else { compBadge.style.background = "#eff6ff"; compBadge.style.color = "#1d4ed8"; compBadge.style.borderColor = "#bfdbfe"; }
+        }
+
+        function populateHistoryDropdown(certificates) {
+            const select = document.getElementById("historyCertificate");
+            const currentVal = select.value;
+            select.innerHTML = '<option value="">Select a certificate</option>';
+            certificates.forEach(cert => {
+                const opt = document.createElement("option");
+                opt.value = cert.id;
+                opt.textContent = `${cert.certificateName || cert.name || "Certificate"} (#${cert.id})`;
+                select.appendChild(opt);
+            });
+            if (currentVal) select.value = currentVal;
+        }
+
+        function openCertModal(certId) {
+            const cert = allCertificates.find(c => Number(c.id) === Number(certId));
+            if (!cert) return;
+
+            const expDate = cert.expiryDate || cert.validTo || cert.notAfter;
+            const days = getDaysRemaining(expDate);
+            const statusObj = classifyCertificate(cert);
+            const deliveryObj = getNotificationDelivery(cert);
+            const certName = cert.certificateName || cert.name || "Certificate";
+
+            document.getElementById("modalCertTitle").textContent = certName + " (#" + cert.id + ")";
+            document.getElementById("modalCertBody").innerHTML = `
+                <div class="detail-item"><span>Certificate Name</span><strong>${escapeHTML(certName)}</strong></div>
+                <div class="detail-item"><span>Sector / Category</span><strong>${escapeHTML(cert.category || "General")}</strong></div>
+                <div class="detail-item"><span>Domain / Host</span><strong>${escapeHTML(cert.domainName || "-")}</strong></div>
+                <div class="detail-item"><span>Issuer Authority</span><strong>${escapeHTML(cert.issuer || "-")}</strong></div>
+                <div class="detail-item"><span>Certificate Type</span><strong>${escapeHTML(cert.certificateType || "SSL/TLS")}</strong></div>
+                <div class="detail-item"><span>Lifecycle Status</span><strong>${escapeHTML(statusObj.label)}</strong></div>
+                <div class="detail-item"><span>Issue Date</span><strong>${escapeHTML(cert.issueDate || cert.validFrom || "-")}</strong></div>
+                <div class="detail-item"><span>Expiry Date</span><strong>${escapeHTML(expDate || "-")} (${days !== null ? days + " days" : "N/A"})</strong></div>
+                <div class="detail-item"><span>Notification Delivery</span><strong>${escapeHTML(deliveryObj.text)}</strong></div>
+                <div class="detail-item"><span>Delivery Timestamp</span><strong>${escapeHTML(deliveryObj.detail)}</strong></div>
+                <div class="detail-item"><span>Owner Contact</span><strong>${escapeHTML(cert.userEmail || "-")} / ${escapeHTML((cert.userCountryCode || "") + (cert.userPhone || "-"))}</strong></div>
+                <div class="detail-item"><span>IT Admin Contact</span><strong>${escapeHTML(cert.itAdminEmail || "-")} / ${escapeHTML((cert.itAdminCountryCode || "") + (cert.itAdminPhone || "-"))}</strong></div>
+                <div class="detail-item full"><span>IT Head Escalation Contact</span><strong>${escapeHTML(cert.itHeadEmail || "-")} / ${escapeHTML((cert.itHeadCountryCode || "") + (cert.itHeadPhone || "-"))}</strong></div>
+            `;
+
+            document.getElementById("modalCalendarBtn").onclick = () => downloadCalendarReminder(cert.id);
+            document.getElementById("modalDownloadBtn").onclick = () => downloadSingleCertReport(cert.id);
+            document.getElementById("certDetailModal").style.display = "flex";
+        }
+
+        function closeCertModal() { document.getElementById("certDetailModal").style.display = "none"; }
+
+        /* BACKEND API CALLS */
+        async function loadCertificates() {
+            try {
+                const res = await fetch(`${API_BASE}/certificates`);
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                const data = await res.json();
+                allCertificates = Array.isArray(data) ? data : [];
+
+                updateSummaryCards(allCertificates);
+                populateHistoryDropdown(allCertificates);
+                applyFilters();
+                bridgeCriticalExpiriesToAlerts(allCertificates);
+
+                document.getElementById("lastUpdatedBadge").textContent =
+                    "Last updated: " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+            } catch (err) {
+                console.error("Failed to load certificates:", err);
+                document.getElementById("certificatesTableBody").innerHTML =
+                    '<tr><td colspan="8" class="empty">Unable to reach backend at http://localhost:8080/api/resources/certificates</td></tr>';
+            }
+        }
+
+        document.getElementById("uploadForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById("uploadButton");
+            btn.disabled = true;
+            btn.textContent = "Uploading & Verifying...";
+
+            try {
+                const formData = new FormData(e.target);
+                const res = await fetch(`${API_BASE}/certificates/upload`, { method: "POST", body: formData });
+                if (!res.ok) {
+                    const errText = await res.text();
+                    let errMsg = "Upload failed";
+                    try { errMsg = JSON.parse(errText).message || errText; } catch { errMsg = errText || errMsg; }
+                    throw new Error(errMsg);
+                }
+                showMessage("Certificate uploaded, parsed & verified successfully!", "success");
+                e.target.reset();
+                toggleUploadPanel();
+                await loadCertificates();
+            } catch (err) {
+                showMessage("Certificate upload error: " + err.message, "error");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Upload & Verify Certificate";
+            }
+        });
+
+        async function verifySingleRenewalAndNotify(certId, btn) {
+            if (btn) { btn.disabled = true; btn.textContent = "..."; }
+            try {
+                const res = await fetch(`${API_BASE}/certificates/${certId}/verify`, { method: "POST" });
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                showMessage(`Certificate #${certId} verified & notifications dispatched!`, "success");
+                await loadCertificates();
+            } catch (err) {
+                showMessage("Verification failed: " + err.message, "error");
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = "↻ Verify"; }
+            }
+        }
+
+        async function runGlobalPostExpiryCheck() {
+            const btn = document.getElementById("checkAllRenewalsBtn");
+            btn.disabled = true;
+            btn.textContent = "⏳ Checking All...";
+            try {
+                const res = await fetch(`${API_BASE}/certificates/check-all`, { method: "POST" });
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                showMessage("Global renewal check & Mail/SMS notification sweep completed!", "success");
+                await loadCertificates();
+            } catch (err) {
+                showMessage("Global check failed: " + err.message, "error");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "⚡ Verify Renewals & Notify";
+            }
+        }
+
+        async function loadRenewalHistory() {
+            const certId = document.getElementById("historyCertificate").value;
+            const tbody = document.getElementById("historyTable");
+            if (!certId) { showMessage("Please select a certificate first.", "error"); return; }
+            tbody.innerHTML = '<tr><td colspan="4" class="empty">Loading renewal audit log...</td></tr>';
+            try {
+                const res = await fetch(`${API_BASE}/certificates/${certId}/history`);
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                const logs = await res.json();
+                if (!Array.isArray(logs) || logs.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="empty">No renewal history recorded for this certificate yet.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = logs.map(item => `
+                    <tr>
+                        <td><strong>${escapeHTML(item.certificateName || "#" + certId)}</strong></td>
+                        <td>${escapeHTML(item.oldExpiryDate || "-")}</td>
+                        <td style="color:#16a879; font-weight:700;">${escapeHTML(item.newExpiryDate || "-")}</td>
+                        <td>${escapeHTML(formatDate(item.renewedAt))}</td>
+                    </tr>
+                `).join("");
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="4" class="empty">Unable to load renewal history.</td></tr>';
+            }
+        }
+
+        function downloadSingleCertReport(certId) {
+            const cert = allCertificates.find(c => Number(c.id) === Number(certId));
+            if (!cert) return;
+
+            const expDate = cert.expiryDate || cert.validTo || cert.notAfter;
+            const days = getDaysRemaining(expDate);
+            const statusObj = classifyCertificate(cert);
+            const deliveryObj = getNotificationDelivery(cert);
+            const certName = cert.certificateName || cert.name || "Certificate";
+
+            const content = [
+                "====================================================================",
+                "         UNIFIED MONITORING SYSTEM - CERTIFICATE AUDIT REPORT       ",
+                "====================================================================",
+                `Certificate ID       : #${cert.id}`,
+                `Certificate Name     : ${certName}`,
+                `Sector / Category    : ${cert.category || "General"}`,
+                `Certificate Type     : ${cert.certificateType || "SSL/TLS"}`,
+                `Domain / Host        : ${cert.domainName || "-"}`,
+                `Issuer Authority     : ${cert.issuer || "-"}`,
+                `Issue Date           : ${cert.issueDate || cert.validFrom || "-"}`,
+                `Expiry Date          : ${expDate || "-"} (${days !== null ? days + " days" : "N/A"})`,
+                `Lifecycle Status     : ${statusObj.label}`,
+                `Notification Status  : ${deliveryObj.text} (${deliveryObj.detail})`,
+                "--------------------------------------------------------------------",
+                "ESCALATION CONTACTS",
+                `Owner                : ${cert.userEmail || "-"} | ${(cert.userCountryCode || "") + (cert.userPhone || "-")}`,
+                `IT Admin             : ${cert.itAdminEmail || "-"} | ${(cert.itAdminCountryCode || "") + (cert.itAdminPhone || "-")}`,
+                `IT Head              : ${cert.itHeadEmail || "-"} | ${(cert.itHeadCountryCode || "") + (cert.itHeadPhone || "-")}`,
+                "====================================================================",
+                `Generated on ${new Date().toLocaleString()}`
+            ].join("\r\n");
+
+            const blob = new Blob([content], { type: "text/plain;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `Certificate_Audit_${certName.replace(/[^a-z0-9]/gi, "_")}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportAllExcel() {
+            if (filteredCertificates.length === 0) { showMessage("No certificates to export.", "error"); return; }
+            const headers = ["ID", "Certificate Name", "Sector", "Type", "Domain", "Expiry Date", "Days Left", "Lifecycle Status", "Notification Delivery", "Owner Email", "IT Admin Email", "IT Head Email"];
+            const rows = filteredCertificates.map(c => {
+                const exp = c.expiryDate || c.validTo || c.notAfter || "-";
+                return [
+                    c.id, c.certificateName || c.name || "-", c.category || "General", c.certificateType || "SSL/TLS",
+                    c.domainName || "-", exp, getDaysRemaining(exp) ?? "-", classifyCertificate(c).label,
+                    getNotificationDelivery(c).text, c.userEmail || "-", c.itAdminEmail || "-", c.itHeadEmail || "-"
+                ];
+            });
+            const csv = [headers, ...rows].map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+            const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `Expiry_Inventory_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        /* WEBSITE MONITORING SECTION */
+        async function fetchWebsiteEndpoint(pathSuffix = "", options = {}) {
+            let res = await fetch(`${WEBSITE_API}${pathSuffix}`, options);
+            if (res.status === 404) {
+                res = await fetch(`${API_BASE}/websites${pathSuffix}`, options);
+            }
+            return res;
+        }
+
+        async function loadWebsites() {
+            const tbody = document.getElementById("websiteTableBody");
+            try {
+                const res = await fetchWebsiteEndpoint("");
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                const data = await res.json();
+                allWebsites = Array.isArray(data) ? data : [];
+
+                if (allWebsites.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="empty">No websites registered yet.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = allWebsites.map(site => {
+                    const isUp = String(site.status || "").toUpperCase() === "UP";
+                    const safeUrl = escapeHTML(site.url);
+                    return `
+                        <tr>
+                            <td><strong>${escapeHTML(site.name || site.websiteName || "-")}</strong></td>
+                            <td><a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--purple); font-weight:600;">${safeUrl}</a></td>
+                            <td><span class="impact-badge ${isUp ? "impact-valid" : "impact-expired"}">${escapeHTML(site.status || "UNKNOWN")}</span></td>
+                            <td>${escapeHTML(site.httpCode ?? site.httpStatusCode ?? "-")}</td>
+                            <td>${site.responseTime != null ? site.responseTime + " ms" : "-"}</td>
+                            <td>${escapeHTML(formatDate(site.lastChecked))}</td>
+                            <td>
+                                <div class="action-group">
+                                    <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="tbl-btn btn-view">Open ↗</a>
+                                    <button class="tbl-btn btn-verify" onclick="checkWebsiteNow(${Number(site.id)}, this)">↻ Check</button>
+                                    <button class="tbl-btn btn-del" onclick="deleteWebsite(${Number(site.id)})">Delete</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join("");
+            } catch (err) {
+                console.error("Website load error:", err);
+                tbody.innerHTML = '<tr><td colspan="7" class="empty">Unable to load websites from backend (ensure Spring Boot is running on port 8080 and @CrossOrigin is enabled).</td></tr>';
+            }
+        }
+
+        document.getElementById("addWebsiteForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const payload = {
+                websiteName: document.getElementById("websiteName").value.trim(),
+                url: document.getElementById("websiteUrl").value.trim(),
+                notificationEmail: document.getElementById("websiteEmail").value.trim()
+            };
+            try {
+                const res = await fetchWebsiteEndpoint("", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                showMessage("Website added and initial health/SSL check triggered!", "success");
+                e.target.reset();
+                await loadWebsites();
+            } catch (err) {
+                showMessage("Failed to add website: " + err.message, "error");
+            }
+        });
+
+        async function checkWebsiteNow(siteId, btn) {
+            if (btn) { btn.disabled = true; btn.textContent = "..."; }
+            try {
+                const res = await fetchWebsiteEndpoint(`/${siteId}/check`, { method: "POST" });
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                await loadWebsites();
+                showMessage("Website health check completed!", "success");
+            } catch (err) {
+                showMessage("Website check failed: " + err.message, "error");
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = "↻ Check"; }
+            }
+        }
+
+        async function deleteWebsite(siteId) {
+            if (!confirm("Are you sure you want to remove this website from monitoring?")) return;
+            try {
+                const res = await fetchWebsiteEndpoint(`/${siteId}`, { method: "DELETE" });
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                showMessage("Website removed from monitoring.", "success");
+                await loadWebsites();
+            } catch (err) {
+                showMessage("Failed to delete website: " + err.message, "error");
+            }
+        }
+
+        /* INITIAL BOOT */
+        loadCertificates();
+        loadWebsites();
+    </script>
+</body>
+
+</html>

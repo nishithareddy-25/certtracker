@@ -1,0 +1,2057 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings | Unified Monitoring System</title>
+    <link rel="icon" href="data:,">
+    <script src="js/auth-fetch.js"></script>
+
+    <style>
+        /* ==========================================================================
+           BRAND PURPLE-DOMINANT OUTER VIEWPORT BEAM (UNIFIED DESIGN SYSTEM)
+           ========================================================================== */
+        @property --beam-angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        @keyframes rotateViewportBeam {
+            0% {
+                --beam-angle: 0deg;
+            }
+
+            100% {
+                --beam-angle: 360deg;
+            }
+        }
+
+        @keyframes pulseDot {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.4;
+                transform: scale(1.25);
+            }
+        }
+
+        :root {
+            --bg: #f6f7fb;
+            --surface: #ffffff;
+            --surface2: #fafaff;
+            --ink: #24233a;
+            --muted: #77778e;
+            --line: #eceaf4;
+            --purple: #7054d9;
+            --purple-dark: #5c40c4;
+            --purple2: #8b74eb;
+            --purple-soft: #f0edff;
+
+            --green: #149e84;
+            --green-soft: #eaf8f5;
+            --amber: #d98a18;
+            --amber-soft: #fff5e5;
+            --red: #dc5362;
+            --red-soft: #fff0f1;
+            --blue: #3979df;
+            --blue-soft: #edf4ff;
+
+            --shadow: 0 8px 28px rgba(42, 35, 90, 0.055);
+            --radius: 16px;
+
+            --beam-color-1: #7054d9;
+            --beam-color-2: #a855f7;
+            --beam-speed: 14s;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            padding: 3px;
+            pointer-events: none;
+            z-index: 99999;
+            background: conic-gradient(from var(--beam-angle),
+                    transparent 0deg,
+                    transparent 275deg,
+                    var(--beam-color-1) 325deg,
+                    var(--beam-color-2) 355deg,
+                    transparent 360deg);
+            -webkit-mask:
+                linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: rotateViewportBeam var(--beam-speed) linear infinite;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            padding: 6px;
+            pointer-events: none;
+            z-index: 99998;
+            filter: blur(8px);
+            opacity: 0.42;
+            background: conic-gradient(from var(--beam-angle),
+                    transparent 0deg,
+                    transparent 285deg,
+                    var(--beam-color-1) 330deg,
+                    var(--beam-color-2) 355deg,
+                    transparent 360deg);
+            -webkit-mask:
+                linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: rotateViewportBeam var(--beam-speed) linear infinite;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--ink);
+            min-height: 100vh;
+        }
+
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* ==========================================================================
+           GLOBAL WORKSPACE SIDEBAR (MATCHING IP.HTML)
+           ========================================================================== */
+        .app-sidebar {
+            width: 246px;
+            min-width: 246px;
+            background: #ffffff;
+            border-right: 1px solid var(--line);
+            padding: 22px 14px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            z-index: 10;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 4px 10px 22px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .brand-mark {
+            width: 42px;
+            height: 42px;
+            border-radius: 13px;
+            background: linear-gradient(135deg, var(--purple), #9b82f4);
+            display: grid;
+            place-items: center;
+            color: #ffffff;
+            font-size: 21px;
+            font-weight: 800;
+            box-shadow: 0 6px 16px rgba(112, 84, 217, 0.25);
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-brand strong {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--ink);
+        }
+
+        .sidebar-brand span {
+            font-size: 11px;
+            color: var(--muted);
+            font-weight: 400;
+            margin-top: 2px;
+        }
+
+        .menu-heading {
+            font-size: 10px;
+            font-weight: 800;
+            color: #aaa7bb;
+            padding: 20px 12px 8px;
+            letter-spacing: 1.3px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10.5px 12px;
+            margin-bottom: 4px;
+            border-radius: 11px;
+            color: #69687e;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.15s;
+            white-space: nowrap;
+        }
+
+        .nav-link:hover {
+            background: var(--purple-soft);
+            color: var(--purple);
+        }
+
+        .nav-link.active {
+            background: var(--purple-soft);
+            color: var(--purple);
+            font-weight: 700;
+        }
+
+        .nav-icon {
+            width: 22px;
+            min-width: 22px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 10px 0;
+            border-top: 1px solid var(--line);
+        }
+
+        .arrow-btn {
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--line);
+            background: #ffffff;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 18px;
+            color: #69687e;
+            transition: 0.2s;
+        }
+
+        .arrow-btn:hover {
+            background: var(--purple-soft);
+            color: var(--purple);
+            border-color: #ded8fa;
+        }
+
+        /* ==========================================================================
+           PAGE CONTENT & STICKY TOPBAR
+           ========================================================================== */
+        .page-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .header {
+            min-height: 74px;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 28px;
+            border-bottom: 1px solid var(--line);
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .header-left,
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .back-btn {
+            border: 1px solid #e1dbfb;
+            background: var(--purple-soft);
+            color: var(--purple);
+            padding: 8px 13px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 12.5px;
+            font-weight: 700;
+            transition: 0.15s;
+        }
+
+        .back-btn:hover {
+            background: #e4ddfc;
+        }
+
+        .logo {
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            color: var(--ink);
+        }
+
+        .logo span {
+            display: block;
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 400;
+            text-transform: none;
+            letter-spacing: 0;
+            margin-top: 2px;
+        }
+
+        .role {
+            background: var(--purple-soft);
+            color: var(--purple);
+            border: 1px solid #e1dbfb;
+            padding: 6.5px 13px;
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+
+        .logout-btn {
+            background: var(--red-soft);
+            color: var(--red);
+            border: 1px solid #f8d2d6;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .logout-btn:hover {
+            background: var(--red);
+            color: #ffffff;
+        }
+
+        .container {
+            max-width: 1540px;
+            margin: auto;
+            padding: 24px 28px 36px;
+        }
+
+        /* ==========================================================================
+           SIGNATURE HERO BANNER
+           ========================================================================== */
+        .hero-banner {
+            background: linear-gradient(135deg, #17143b 0%, #2f2376 52%, #6d4de6 100%);
+            border-radius: 18px;
+            padding: 24px 28px;
+            color: #ffffff;
+            margin-bottom: 22px;
+            box-shadow: 0 14px 32px rgba(42, 31, 114, 0.18);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-banner::after {
+            content: "";
+            position: absolute;
+            right: -60px;
+            top: -80px;
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(168, 85, 247, 0.25) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-banner h1 {
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 6px;
+            color: #ffffff;
+        }
+
+        .hero-banner p {
+            color: rgba(255, 255, 255, 0.82);
+            font-size: 13px;
+        }
+
+        /* ==========================================================================
+           SETTINGS SPLIT LAYOUT
+           ========================================================================== */
+        .settings-layout {
+            display: grid;
+            grid-template-columns: 256px 1fr;
+            gap: 22px;
+            align-items: start;
+        }
+
+        .settings-nav,
+        .content {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .settings-nav {
+            padding: 16px 14px;
+            position: sticky;
+            top: 94px;
+        }
+
+        .settings-nav h3 {
+            font-size: 10px;
+            color: #aaa7bb;
+            font-weight: 800;
+            margin: 14px 10px 8px;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+        }
+
+        .settings-nav h3:first-child {
+            margin-top: 4px;
+        }
+
+        .nav-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-align: left;
+            border: none;
+            background: transparent;
+            padding: 10.5px 12px;
+            border-radius: 10px;
+            margin-bottom: 4px;
+            cursor: pointer;
+            color: #69687e;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.15s;
+        }
+
+        .nav-btn:hover {
+            background: var(--purple-soft);
+            color: var(--purple);
+        }
+
+        .nav-btn.active {
+            background: var(--purple-soft);
+            color: var(--purple);
+            font-weight: 700;
+        }
+
+        .content {
+            padding: 28px 32px;
+            min-height: 620px;
+        }
+
+        .tab-section {
+            display: none;
+        }
+
+        .tab-section.active {
+            display: block;
+        }
+
+        .section-heading {
+            margin-bottom: 22px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #f2f0f9;
+        }
+
+        .section-heading h2 {
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--ink);
+            margin-bottom: 6px;
+        }
+
+        .section-heading p {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group.full {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--ink);
+            margin-bottom: 7px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10.5px 12px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            outline: none;
+            font-size: 13.5px;
+            color: var(--ink);
+            background: #ffffff;
+        }
+
+        .form-group input[readonly] {
+            background: var(--surface2);
+            color: var(--muted);
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: var(--purple);
+        }
+
+        .form-group textarea {
+            min-height: 90px;
+            resize: vertical;
+        }
+
+        .btn {
+            border: none;
+            padding: 10.5px 17px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 700;
+            transition: 0.15s;
+        }
+
+        .btn-primary {
+            background: var(--purple);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(112, 84, 217, 0.22);
+        }
+
+        .btn-primary:hover {
+            background: var(--purple-dark);
+        }
+
+        .btn-secondary {
+            background: var(--purple-soft);
+            color: var(--purple);
+            border: 1px solid #e1dbfb;
+        }
+
+        .btn-secondary:hover {
+            background: #e4ddfc;
+        }
+
+        .btn-danger {
+            background: var(--red-soft);
+            color: var(--red);
+        }
+
+        .button-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .setting-card {
+            border: 1px solid var(--line);
+            background: var(--surface2);
+            border-radius: 12px;
+            padding: 18px 20px;
+            margin-bottom: 16px;
+        }
+
+        .setting-card h3 {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--ink);
+            margin-bottom: 7px;
+        }
+
+        .setting-card p {
+            font-size: 13.5px;
+            color: #4f4e63;
+            line-height: 1.7;
+        }
+
+        .toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .toggle {
+            width: 44px;
+            height: 24px;
+            appearance: none;
+            background: #d2d0e2;
+            border-radius: 20px;
+            cursor: pointer;
+            position: relative;
+            flex-shrink: 0;
+            transition: 0.2s;
+        }
+
+        .toggle:checked {
+            background: var(--purple);
+        }
+
+        .toggle::before {
+            content: "";
+            width: 18px;
+            height: 18px;
+            background: #ffffff;
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            border-radius: 50%;
+            transition: 0.2s;
+        }
+
+        .toggle:checked::before {
+            left: 23px;
+        }
+
+        .notice {
+            padding: 13px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.55;
+            margin-bottom: 18px;
+            font-weight: 500;
+        }
+
+        .notice-info {
+            background: var(--purple-soft);
+            color: var(--purple-dark);
+            border: 1px solid #e1dbfb;
+        }
+
+        .notice-warning {
+            background: var(--amber-soft);
+            color: #9a600e;
+            border: 1px solid #fde3b8;
+        }
+
+        .message {
+            display: none;
+            margin-bottom: 18px;
+            padding: 12px 16px;
+            border-radius: 11px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .message.success {
+            display: block;
+            background: var(--green-soft);
+            color: var(--green);
+            border: 1px solid #cdeee6;
+        }
+
+        .message.error {
+            display: block;
+            background: var(--red-soft);
+            color: var(--red);
+            border: 1px solid #f8d2d6;
+        }
+
+        .status-text {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 7px;
+        }
+
+        /* ==========================================================================
+           PRODUCTION EDITORIAL ABOUT & HELP PROSE STYLING
+           ========================================================================== */
+        .prose-block {
+            margin-bottom: 24px;
+        }
+
+        .prose-block h3 {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--ink);
+            margin-bottom: 10px;
+        }
+
+        .prose-block p {
+            font-size: 14px;
+            color: #4f4e63;
+            line-height: 1.78;
+            margin-bottom: 14px;
+        }
+
+        .prose-block p:last-child {
+            margin-bottom: 0;
+        }
+
+        .inline-link {
+            color: var(--purple);
+            font-weight: 700;
+            text-decoration: none;
+            border-bottom: 1.5px solid rgba(112, 84, 217, 0.35);
+            padding-bottom: 1px;
+            transition: all 0.15s ease;
+        }
+
+        .inline-link:hover {
+            color: var(--purple-dark);
+            border-bottom-color: var(--purple-dark);
+            background: var(--purple-soft);
+            border-radius: 3px;
+        }
+
+        .inline-action-link {
+            color: var(--purple);
+            font-weight: 700;
+            background: none;
+            border: none;
+            border-bottom: 1.5px solid rgba(112, 84, 217, 0.35);
+            font-size: inherit;
+            font-family: inherit;
+            cursor: pointer;
+            padding: 0 1px 1px;
+            transition: all 0.15s ease;
+        }
+
+        .inline-action-link:hover {
+            color: var(--purple-dark);
+            border-bottom-color: var(--purple-dark);
+            background: var(--purple-soft);
+            border-radius: 3px;
+        }
+
+        .inline-code {
+            font-family: monospace;
+            font-size: 12.5px;
+            background: var(--surface2);
+            border: 1px solid var(--line);
+            color: var(--ink);
+            padding: 2px 6px;
+            border-radius: 5px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin: 22px 0;
+        }
+
+        .info-item {
+            background: var(--surface2);
+            border: 1px solid var(--line);
+            padding: 15px 17px;
+            border-radius: 12px;
+        }
+
+        .info-item small {
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .info-item strong {
+            font-size: 14px;
+            color: var(--ink);
+        }
+
+        .help-item {
+            border-bottom: 1px solid #f2f0f9;
+            padding: 18px 0;
+        }
+
+        .help-item:first-of-type {
+            padding-top: 4px;
+        }
+
+        .help-item:last-of-type {
+            border-bottom: none;
+        }
+
+        .help-item h3 {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--ink);
+            margin-bottom: 8px;
+        }
+
+        .help-item p {
+            font-size: 13.5px;
+            color: #4f4e63;
+            line-height: 1.75;
+        }
+
+        .footer-note {
+            margin-top: 26px;
+            color: var(--muted);
+            font-size: 12px;
+            text-align: center;
+        }
+
+        @media(max-width: 1024px) {
+            .settings-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .settings-nav {
+                position: static;
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 6px;
+            }
+
+            .settings-nav h3 {
+                grid-column: 1 / -1;
+            }
+
+            .info-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media(max-width: 760px) {
+            .app-sidebar {
+                width: 68px;
+                min-width: 68px;
+                padding: 17px 8px;
+            }
+
+            .sidebar-brand,
+            .menu-heading,
+            .nav-text {
+                display: none;
+            }
+
+            .sidebar-logo {
+                padding: 0 0 20px;
+                justify-content: center;
+            }
+
+            .nav-link {
+                justify-content: center;
+                padding: 12px 5px;
+            }
+
+            .container {
+                padding: 16px;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .form-grid,
+            .info-grid,
+            .settings-nav {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-layout">
+
+        <!-- GLOBAL WORKSPACE SIDEBAR -->
+        <aside class="app-sidebar">
+            <div class="sidebar-logo">
+                <div class="brand-mark">U</div>
+                <div class="sidebar-brand">
+                    <strong>Control Center</strong>
+                    <span>Unified Monitoring System</span>
+                </div>
+            </div>
+
+            <div class="menu-heading">WORKSPACE</div>
+            <a class="nav-link" href="dashboard.html"><span class="nav-icon">▦</span><span
+                    class="nav-text">Dashboard</span></a>
+            <a class="nav-link" href="expiry-monitoring.html"><span class="nav-icon">🌐</span><span
+                    class="nav-text">Website &amp; SSL</span></a>
+            <a class="nav-link" href="ip.html"><span class="nav-icon">◎</span><span class="nav-text">Network /
+                    IP</span></a>
+            <a class="nav-link" href="server-monitoring.html"><span class="nav-icon">▣</span><span
+                    class="nav-text">Server Monitor</span></a>
+            <a class="nav-link" href="endpoint.html"><span class="nav-icon">▤</span><span class="nav-text">Laptop
+                    &amp; Endpoint</span></a>
+
+            <div class="menu-heading">MANAGEMENT</div>
+            <a class="nav-link" href="alerts.html"><span class="nav-icon">♧</span><span
+                    class="nav-text">Alerts</span></a>
+            <a class="nav-link" href="reports.html"><span class="nav-icon">▥</span><span
+                    class="nav-text">Reports</span></a>
+            <a class="nav-link" href="add-resource.html"><span class="nav-icon">＋</span><span class="nav-text">Add &amp;
+                    Verify Resource</span></a>
+            <a class="nav-link active" href="settings.html"><span class="nav-icon">⚙</span><span
+                    class="nav-text">Settings</span></a>
+
+            <div class="sidebar-bottom">
+                <button class="arrow-btn" onclick="window.location.href='add-resource.html'"
+                    title="Previous: Add Resource">←</button>
+                <button class="arrow-btn" onclick="window.location.href='dashboard.html'"
+                    title="Next: Dashboard">→</button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <div class="page-content">
+
+            <header class="header">
+                <div class="header-left">
+                    <button class="back-btn" onclick="goDashboard()">← Dashboard</button>
+                    <div class="logo">
+                        System &amp; Workspace Settings
+                        <span>Account Security, Notification Channels, Threshold Policies &amp; Platform
+                            Documentation</span>
+                    </div>
+                </div>
+
+                <div class="header-right">
+                    <span class="role" id="roleBadge">USER</span>
+                    <button class="logout-btn" onclick="handleLogout()">Logout</button>
+                </div>
+            </header>
+
+            <main class="container">
+
+                <!-- SIGNATURE HERO BANNER -->
+                <section class="hero-banner">
+                    <h1>Platform Configuration &amp; Governance</h1>
+                    <p>Manage account credentials, alert delivery rules, module warning thresholds, and system
+                        documentation.</p>
+                </section>
+
+                <div id="messageBox" class="message"></div>
+
+                <div class="settings-layout">
+
+                    <aside class="settings-nav">
+
+                        <h3>Account</h3>
+                        <button class="nav-btn active" onclick="switchSettingsTab('profile', this)">👤 Profile
+                            Settings</button>
+                        <button class="nav-btn" onclick="switchSettingsTab('notifications', this)">🔔 Notification
+                            Settings</button>
+
+                        <h3>Module Settings</h3>
+                        <button class="nav-btn" onclick="switchSettingsTab('certificate', this)">🔐
+                            Certificates</button>
+                        <button class="nav-btn" onclick="switchSettingsTab('website', this)">🌐 Websites</button>
+                        <button class="nav-btn" onclick="switchSettingsTab('network', this)">📡 Network Devices</button>
+                        <button class="nav-btn" onclick="switchSettingsTab('server', this)">🖥️ Servers</button>
+                        <button class="nav-btn" onclick="switchSettingsTab('endpoint', this)">💻 Endpoints</button>
+                        <button class="nav-btn" onclick="switchSettingsTab('application', this)">📦
+                            Applications</button>
+                        <button class="nav-btn" onclick="switchSettingsTab('api', this)">🔗 APIs</button>
+
+                        <h3>Information</h3>
+                        <button class="nav-btn" onclick="switchSettingsTab('about', this)">ℹ️ About Platform</button>
+                        <button class="nav-btn" onclick="switchSettingsTab('help', this)">❓ Help &amp; Support</button>
+
+                    </aside>
+
+                    <section class="content">
+
+                        <!-- PROFILE SETTINGS -->
+                        <div class="tab-section active" id="profile">
+
+                            <div class="section-heading">
+                                <h2>Profile Settings</h2>
+                                <p>View and update your account information across the Unified Monitoring System.</p>
+                            </div>
+
+                            <form id="profileForm">
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label>Full Name</label>
+                                        <input type="text" id="profileName" required>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label>Email Address</label>
+                                        <input type="email" id="profileEmail" readonly>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label>Role</label>
+                                        <input type="text" id="profileRole" readonly>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary">Save Profile</button>
+                            </form>
+
+                            <br><br>
+
+                            <div class="section-heading">
+                                <h2>Change Password</h2>
+                                <p>Update your account password to keep operational access secure.</p>
+                            </div>
+
+                            <form id="passwordForm">
+                                <div class="form-grid">
+                                    <div class="form-group full">
+                                        <label>Current Password</label>
+                                        <input type="password" id="currentPassword" required>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label>New Password</label>
+                                        <input type="password" id="newPassword" required minlength="6">
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label>Confirm New Password</label>
+                                        <input type="password" id="confirmPassword" required minlength="6">
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary">Change Password</button>
+                            </form>
+
+                        </div>
+
+                        <!-- NOTIFICATION SETTINGS -->
+                        <div class="tab-section" id="notifications">
+
+                            <div class="section-heading">
+                                <h2>Notification Settings</h2>
+                                <p>Configure how critical incidents and expiry warnings are dispatched from the <a
+                                        href="alerts.html" class="inline-link">Incident Command Center</a>.</p>
+                            </div>
+
+                            <div class="setting-card">
+                                <div class="toggle-row">
+                                    <div>
+                                        <h3>Email Notifications</h3>
+                                        <p>Receive automated incident reports, SSL expiration reminders, and host
+                                            downtime alerts directly to your registered inbox.</p>
+                                    </div>
+                                    <input type="checkbox" class="toggle" id="enableMailAlerts">
+                                </div>
+                            </div>
+
+                            <div class="setting-card">
+                                <div class="toggle-row">
+                                    <div>
+                                        <h3>SMS Notifications</h3>
+                                        <p>Enable high-priority SMS escalation preferences for P1 outages. SMS delivery
+                                            requires an active gateway integration.</p>
+                                    </div>
+                                    <input type="checkbox" class="toggle" id="enableSmsAlerts">
+                                </div>
+                            </div>
+
+                            <div class="notice notice-info">
+                                These notification preferences are persisted to your account profile via the backend
+                                settings service. Use <strong>Send Test Email</strong> below to verify SMTP delivery.
+                            </div>
+
+                            <div class="button-row">
+                                <button class="btn btn-primary" onclick="saveSystemPreferences(this)">Save Notification
+                                    Settings</button>
+                                <button class="btn btn-secondary" onclick="sendTestNotification()">Send Test
+                                    Email</button>
+                            </div>
+
+                        </div>
+
+                        <!-- CERTIFICATE SETTINGS -->
+                        <div class="tab-section" id="certificate">
+
+                            <div class="section-heading">
+                                <h2>Certificate Settings</h2>
+                                <p>Configure lead-time warnings and alert grouping rules for the <a
+                                        href="expiry-monitoring.html" class="inline-link">Website &amp; SSL Expiry</a>
+                                    monitor.</p>
+                            </div>
+
+                            <div class="notice notice-info">
+                                Connected directly to the User Settings API (<span
+                                    class="inline-code">/api/settings</span>) and applied automatically during scheduled
+                                SSL sweeps.
+                            </div>
+
+                            <div class="form-group">
+                                <label>Certificate Warning Days</label>
+                                <select id="warningDays">
+                                    <option value="7">7 Days</option>
+                                    <option value="15">15 Days</option>
+                                    <option value="30" selected>30 Days</option>
+                                    <option value="60">60 Days</option>
+                                </select>
+                                <p class="status-text">Trigger expiring-soon warnings when an SSL/TLS certificate falls
+                                    within this window.</p>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Alert Collapse Days</label>
+                                <select id="collapseDays">
+                                    <option value="1">1 Day</option>
+                                    <option value="3">3 Days</option>
+                                    <option value="7">7 Days</option>
+                                </select>
+                                <p class="status-text">Suppress duplicate reminder alerts for the same certificate
+                                    within this grouping window.</p>
+                            </div>
+
+                            <button class="btn btn-primary" onclick="saveSystemPreferences(this)">Save Certificate
+                                Settings</button>
+
+                        </div>
+
+                        <!-- WEBSITE SETTINGS -->
+                        <div class="tab-section" id="website">
+
+                            <div class="section-heading">
+                                <h2>Website Settings</h2>
+                                <p>Configure HTTP/HTTPS probing intervals and latency budgets for monitored domains in
+                                    <a href="expiry-monitoring.html" class="inline-link">Website &amp; SSL</a>.</p>
+                            </div>
+
+                            <div class="notice notice-warning">
+                                Local workspace preference preview. Values are saved in browser storage until backend
+                                scheduler overrides are enabled.
+                            </div>
+
+                            <div class="form-group">
+                                <label>Website Check Interval (seconds)</label>
+                                <input type="number" id="websiteInterval" min="10" value="60">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Website Response Time Warning (milliseconds)</label>
+                                <input type="number" id="websiteResponseLimit" min="1" value="3000">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Website Failure Threshold</label>
+                                <input type="number" id="websiteFailureLimit" min="1" value="3">
+                            </div>
+
+                            <button class="btn btn-primary" onclick="saveLocalModuleSettings('website')">Save Website
+                                Preferences</button>
+
+                        </div>
+
+                        <!-- NETWORK SETTINGS -->
+                        <div class="tab-section" id="network">
+
+                            <div class="section-heading">
+                                <h2>Network Device Settings</h2>
+                                <p>Adjust ICMP ping cadence and packet timeout thresholds for hosts tracked in the <a
+                                        href="ip.html" class="inline-link">Network / IP NOC Center</a>.</p>
+                            </div>
+
+                            <div class="notice notice-warning">
+                                Local workspace preference preview. Backend scheduler integration is pending.
+                            </div>
+
+                            <div class="form-group">
+                                <label>Network Check Interval (seconds)</label>
+                                <input type="number" id="networkInterval" min="10" value="60">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Connection Timeout (milliseconds)</label>
+                                <input type="number" id="networkTimeout" min="100" value="5000">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Failure Threshold</label>
+                                <input type="number" id="networkFailureLimit" min="1" value="3">
+                            </div>
+
+                            <button class="btn btn-primary" onclick="saveLocalModuleSettings('network')">Save Network
+                                Preferences</button>
+
+                        </div>
+
+                        <!-- SERVER SETTINGS -->
+                        <div class="tab-section" id="server">
+
+                            <div class="section-heading">
+                                <h2>Server Settings</h2>
+                                <p>Define resource saturation thresholds for compute nodes in the <a
+                                        href="server-monitoring.html" class="inline-link">Server Infrastructure
+                                        Monitor</a>.</p>
+                            </div>
+
+                            <div class="notice notice-warning">
+                                Local workspace preference preview. These values do not alter external AWS CloudWatch
+                                alarms.
+                            </div>
+
+                            <div class="form-group">
+                                <label>CPU Warning Threshold (%)</label>
+                                <input type="number" id="serverCpuThreshold" min="1" max="100" value="80">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Memory Warning Threshold (%)</label>
+                                <input type="number" id="serverMemoryThreshold" min="1" max="100" value="80">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Disk Warning Threshold (%)</label>
+                                <input type="number" id="serverDiskThreshold" min="1" max="100" value="80">
+                            </div>
+
+                            <button class="btn btn-primary" onclick="saveLocalModuleSettings('server')">Save Server
+                                Preferences</button>
+
+                        </div>
+
+                        <!-- ENDPOINT SETTINGS -->
+                        <div class="tab-section" id="endpoint">
+
+                            <div class="section-heading">
+                                <h2>Endpoint Settings</h2>
+                                <p>Configure workstation health thresholds for managed laptops in the <a
+                                        href="endpoint.html" class="inline-link">Laptop &amp; Endpoint MDM Center</a>.
+                                </p>
+                            </div>
+
+                            <div class="notice notice-warning">
+                                Local workspace preference preview. Backend policy sync is pending.
+                            </div>
+
+                            <div class="form-group">
+                                <label>CPU Warning Threshold (%)</label>
+                                <input type="number" id="endpointCpuThreshold" min="1" max="100" value="80">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Memory Warning Threshold (%)</label>
+                                <input type="number" id="endpointMemoryThreshold" min="1" max="100" value="80">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Disk Warning Threshold (%)</label>
+                                <input type="number" id="endpointDiskThreshold" min="1" max="100" value="85">
+                            </div>
+
+                            <button class="btn btn-primary" onclick="saveLocalModuleSettings('endpoint')">Save Endpoint
+                                Preferences</button>
+
+                        </div>
+
+                        <!-- APPLICATION SETTINGS -->
+                        <div class="tab-section" id="application">
+
+                            <div class="section-heading">
+                                <h2>Application Settings</h2>
+                                <p>Configure service heartbeat intervals and response latency targets for registered
+                                    applications.</p>
+                            </div>
+
+                            <div class="notice notice-warning">
+                                Local workspace preference preview. Backend integration is pending.
+                            </div>
+
+                            <div class="form-group">
+                                <label>Application Check Interval (seconds)</label>
+                                <input type="number" id="applicationInterval" min="10" value="60">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Response Time Warning (milliseconds)</label>
+                                <input type="number" id="applicationResponseLimit" min="1" value="3000">
+                            </div>
+
+                            <button class="btn btn-primary" onclick="saveLocalModuleSettings('application')">Save
+                                Application
+                                Preferences</button>
+
+                        </div>
+
+                        <!-- API SETTINGS -->
+                        <div class="tab-section" id="api">
+
+                            <div class="section-heading">
+                                <h2>API Settings</h2>
+                                <p>Configure synthetic health-check polling and SLA latency limits for REST/HTTP
+                                    endpoints.</p>
+                            </div>
+
+                            <div class="notice notice-warning">
+                                Local workspace preference preview. Backend integration is pending.
+                            </div>
+
+                            <div class="form-group">
+                                <label>API Check Interval (seconds)</label>
+                                <input type="number" id="apiInterval" min="10" value="60">
+                            </div>
+
+                            <div class="form-group">
+                                <label>API Response Time Warning (milliseconds)</label>
+                                <input type="number" id="apiResponseLimit" min="1" value="3000">
+                            </div>
+
+                            <div class="form-group">
+                                <label>API Failure Threshold</label>
+                                <input type="number" id="apiFailureLimit" min="1" value="3">
+                            </div>
+
+                            <button class="btn btn-primary" onclick="saveLocalModuleSettings('api')">Save API
+                                Preferences</button>
+
+                        </div>
+
+                        <!-- ABOUT PLATFORM (REAL PRODUCTION PARAGRAPH NARRATIVE WITH INLINE LINKS) -->
+                        <div class="tab-section" id="about">
+
+                            <div class="section-heading">
+                                <h2>About Unified Monitoring System</h2>
+                                <p>Platform overview, telemetry architecture, and integrated observability modules.</p>
+                            </div>
+
+                            <div class="prose-block">
+                                <h3>Platform Overview &amp; Mission</h3>
+                                <p>
+                                    The <strong>Unified Monitoring System (UMS)</strong> is a centralized observability
+                                    and infrastructure operations platform built to eliminate tool sprawl across IT,
+                                    DevOps, and Site Reliability Engineering teams. Rather than switching between
+                                    isolated utilities for domain expiration, server CPU telemetry, and workstation
+                                    health, operators can track real-time availability, latency trends, and compliance
+                                    posture directly from the <a href="dashboard.html" class="inline-link">Control
+                                        Center Dashboard</a>.
+                                </p>
+                                <p>
+                                    Every monitored asset feeds into a unified event pipeline that evaluates threshold
+                                    breaches, suppresses duplicate noise based on your <button type="button"
+                                        class="inline-action-link" onclick="triggerNavTab('certificate')">Certificate
+                                        &amp; Alert Grouping</button> rules, and escalates actionable incidents to the
+                                    <a href="alerts.html" class="inline-link">Incident Command Center</a> with
+                                    AI-assisted root-cause diagnostics and remediation guidance.
+                                </p>
+                            </div>
+
+                            <div class="info-grid">
+                                <div class="info-item">
+                                    <small>Platform Release</small>
+                                    <strong>Unified Monitoring v2.4 LTS</strong>
+                                </div>
+
+                                <div class="info-item">
+                                    <small>Application Stack</small>
+                                    <strong>Spring Boot &amp; REST Telemetry</strong>
+                                </div>
+
+                                <div class="info-item">
+                                    <small>Persistence Engine</small>
+                                    <strong>MySQL Relational Store</strong>
+                                </div>
+
+                                <div class="info-item">
+                                    <small>Observability Scope</small>
+                                    <strong>Web, SSL, IP, Server &amp; MDM</strong>
+                                </div>
+
+                                <div class="info-item">
+                                    <small>Diagnostics Engine</small>
+                                    <strong>AI-Assisted Incident Triage</strong>
+                                </div>
+
+                                <div class="info-item">
+                                    <small>Audit &amp; Exports</small>
+                                    <strong>CSV &amp; Print-Ready Compliance</strong>
+                                </div>
+                            </div>
+
+                            <div class="prose-block">
+                                <h3>Integrated Observability Modules</h3>
+                                <p>
+                                    External digital assets and TLS lifecycles are continuously audited in the <a
+                                        href="expiry-monitoring.html" class="inline-link">Website &amp; SSL Expiry</a>
+                                    workspace, ensuring public endpoints never suffer unexpected certificate outages.
+                                    Internal routers, switches, and gateway reachability are tracked with live RTT
+                                    jitter graphs and subnet rack filtering inside the <a href="ip.html"
+                                        class="inline-link">Network / IP NOC Center</a>.
+                                </p>
+                                <p>
+                                    For compute and workforce hardware, the <a href="server-monitoring.html"
+                                        class="inline-link">Server Infrastructure Monitor</a> captures six-dimensional
+                                    host telemetry (CPU, memory, disk utilization, network throughput, disk IOPS, and
+                                    latency), while the <a href="endpoint.html" class="inline-link">Laptop &amp;
+                                        Endpoint MDM Center</a> tracks employee device assignments and OS compliance.
+                                    New hosts, domains, and endpoints can be onboarded and connectivity-tested in
+                                    seconds through <a href="add-resource.html" class="inline-link">Add &amp; Verify
+                                        Resource</a>, and historical summaries can be exported anytime from <a
+                                        href="reports.html" class="inline-link">Reports &amp; Audit Logs</a>.
+                                </p>
+                            </div>
+
+                            <div class="prose-block">
+                                <h3>Data Governance &amp; Operational Security</h3>
+                                <p>
+                                    All account profiles, credential updates, and notification routing rules are
+                                    governed under role-based access controls configurable in <button type="button"
+                                        class="inline-action-link" onclick="triggerNavTab('profile')">Profile
+                                        Settings</button> and <button type="button" class="inline-action-link"
+                                        onclick="triggerNavTab('notifications')">Notification Settings</button>.
+                                    Outbound alerts respect configured cooldown windows so on-call engineers receive
+                                    concise, high-signal notifications via email or integrated incident webhooks.
+                                </p>
+                            </div>
+
+                        </div>
+
+                        <!-- HELP & SUPPORT (WITH INLINE NAVIGATION LINKS) -->
+                        <div class="tab-section" id="help">
+
+                            <div class="section-heading">
+                                <h2>Help &amp; Operational Documentation</h2>
+                                <p>Practical guidance for onboarding resources, configuring thresholds, and triaging
+                                    live alerts.</p>
+                            </div>
+
+                            <div class="help-item">
+                                <h3>1. How do I navigate the Control Center Dashboard?</h3>
+                                <p>Open the <a href="dashboard.html" class="inline-link">Dashboard</a> to view
+                                    cross-module health scores, active incident counts, upcoming SSL expirations, and
+                                    fleet availability summaries in a single unified view.</p>
+                            </div>
+
+                            <div class="help-item">
+                                <h3>2. How do I onboard and verify new servers, IPs, or certificates?</h3>
+                                <p>Navigate to <a href="add-resource.html" class="inline-link">Add &amp; Verify
+                                        Resource</a> to run a live connectivity or SSL handshake check before
+                                    registering any website, IP endpoint, server node, or workstation into active
+                                    monitoring.</p>
+                            </div>
+
+                            <div class="help-item">
+                                <h3>3. How do I configure SSL certificate expiration warnings?</h3>
+                                <p>Open <button type="button" class="inline-action-link"
+                                        onclick="triggerNavTab('certificate')">Certificate Settings</button> to choose
+                                    your warning lead time (7 to 60 days) and alert collapse interval, then review
+                                    expiring domains inside <a href="expiry-monitoring.html" class="inline-link">Website
+                                        &amp; SSL</a>.</p>
+                            </div>
+
+                            <div class="help-item">
+                                <h3>4. What do UP, DOWN, WARNING, and CRITICAL statuses mean?</h3>
+                                <p><strong>UP / HEALTHY</strong> indicates the target passed all reachability and
+                                    threshold checks. <strong>WARNING</strong> signals elevated latency, approaching SSL
+                                    expiry, or resource load above 75–80%. <strong>DOWN / CRITICAL</strong> indicates
+                                    packet loss, service unavailability, or resource saturation exceeding 90%,
+                                    automatically raising an incident in <a href="alerts.html"
+                                        class="inline-link">Alerts</a>.</p>
+                            </div>
+
+                            <div class="help-item">
+                                <h3>5. How does AI-Assisted Alert Analysis work?</h3>
+                                <p>Inside the <a href="alerts.html" class="inline-link">Incident Command Center</a>,
+                                    selecting any active alert invokes AI root-cause diagnostics to outline probable
+                                    failure triggers, operational impact, step-by-step remediation commands, and
+                                    long-term prevention measures.</p>
+                            </div>
+
+                            <div class="help-item">
+                                <h3>6. How do I update my profile or test email alert delivery?</h3>
+                                <p>Update your display name or password in <button type="button"
+                                        class="inline-action-link" onclick="triggerNavTab('profile')">Profile
+                                        Settings</button>. To verify SMTP notifications, enable email alerts in <button
+                                        type="button" class="inline-action-link"
+                                        onclick="triggerNavTab('notifications')">Notification Settings</button> and
+                                    click <strong>Send Test Email</strong>.</p>
+                            </div>
+
+                            <div class="help-item">
+                                <h3>7. How can I export compliance and uptime reports?</h3>
+                                <p>Visit <a href="reports.html" class="inline-link">Reports</a>—or use the
+                                    <strong>Export CSV</strong> and <strong>Print PDF</strong> controls available across
+                                    <a href="ip.html" class="inline-link">Network / IP</a>, <a
+                                        href="server-monitoring.html" class="inline-link">Server Monitor</a>, and <a
+                                        href="endpoint.html" class="inline-link">Laptop &amp; Endpoint</a>—to generate
+                                    audit-ready snapshots.</p>
+                            </div>
+
+                            <div class="help-item">
+                                <h3>8. What should I check if telemetry data fails to load?</h3>
+                                <p>Ensure the Spring Boot backend service is running on <span
+                                        class="inline-code">http://localhost:8080</span> and that the MySQL database
+                                    connection is active. If your session token expired, sign out using the top-right
+                                    <strong>Logout</strong> button and log back in.</p>
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                </div>
+
+                <div class="footer-note">
+                    Unified Monitoring System &middot; Platform Settings &amp; Documentation
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+
+        const BASE_HOST = window.UMS_BASE_URL;
+        const AUTH_API = BASE_HOST + "/api/auth";
+        const SETTINGS_API = BASE_HOST + "/api/settings";
+
+        let currentUser = null;
+
+        // BACK TO DASHBOARD
+        function goDashboard() {
+            window.location.href = "dashboard.html";
+        }
+
+        // GET CURRENT USER
+        function getCurrentUser() {
+            try {
+                return JSON.parse(localStorage.getItem("ums_user") || "null");
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function getUserEmail() {
+            return currentUser?.email || "";
+        }
+
+        // SWITCH SETTINGS TABS
+        function switchSettingsTab(tabKey, btn) {
+
+            document.querySelectorAll(".tab-section").forEach(section => {
+                section.classList.remove("active");
+            });
+
+            document.querySelectorAll(".nav-btn").forEach(button => {
+                button.classList.remove("active");
+            });
+
+            const selectedSection = document.getElementById(tabKey);
+
+            if (selectedSection) {
+                selectedSection.classList.add("active");
+            }
+
+            if (btn) {
+                btn.classList.add("active");
+            }
+        }
+
+        // HELPER FOR INLINE PROSE LINKS TO JUMP TO SETTINGS SUB-TABS
+        function triggerNavTab(tabKey) {
+            const targetBtn = Array.from(document.querySelectorAll(".settings-nav .nav-btn"))
+                .find(b => (b.getAttribute("onclick") || "").includes(`'${tabKey}'`));
+            switchSettingsTab(tabKey, targetBtn);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        // SHOW MESSAGE
+        function showMessage(message, type = "success") {
+
+            const box = document.getElementById("messageBox");
+
+            box.textContent = message;
+            box.className = "message " + type;
+
+            window.scrollTo({
+                top: 0,
+                behavior: "smooth"
+            });
+
+            setTimeout(() => {
+                box.className = "message";
+            }, 5000);
+        }
+
+        // READ API RESPONSE
+        async function readResponse(response) {
+
+            const text = await response.text();
+
+            let data = {};
+
+            try {
+                data = text ? JSON.parse(text) : {};
+            } catch (error) {
+                data = { message: text };
+            }
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || data.error || "Request failed: " + response.status
+                );
+            }
+
+            return data;
+        }
+
+        // LOGOUT
+        async function handleLogout() {
+
+            if (confirm("Are you sure you want to logout?")) {
+                try {
+                    await fetch(AUTH_API + "/logout", { method: "POST" });
+                } catch (_) {
+                }
+
+                localStorage.removeItem("ums_user");
+                localStorage.removeItem("ums_token");
+
+                window.location.href = "login.html";
+            }
+        }
+
+        // LOAD SETTINGS
+        async function loadSettingsData() {
+
+            currentUser = getCurrentUser();
+
+            if (!currentUser || !currentUser.email) {
+                showMessage("Please login again to access settings.", "error");
+                return;
+            }
+
+            document.getElementById("roleBadge").textContent =
+                currentUser.role || "USER";
+
+            document.getElementById("profileName").value =
+                currentUser.name || "";
+
+            document.getElementById("profileEmail").value =
+                currentUser.email || "";
+
+            document.getElementById("profileRole").value =
+                currentUser.role || "USER";
+
+            try {
+
+                const profileResponse = await fetch(
+                    AUTH_API + "/profile?email=" +
+                    encodeURIComponent(getUserEmail())
+                );
+
+                const profile = await readResponse(profileResponse);
+
+                document.getElementById("profileName").value =
+                    profile.name || currentUser.name || "";
+
+                document.getElementById("profileEmail").value =
+                    profile.email || currentUser.email || "";
+
+                document.getElementById("profileRole").value =
+                    profile.role || currentUser.role || "USER";
+
+                currentUser = {
+                    ...currentUser,
+                    ...profile
+                };
+
+                localStorage.setItem("ums_user", JSON.stringify(currentUser));
+
+            } catch (error) {
+                console.error("Profile loading error:", error);
+            }
+
+            try {
+
+                const settingsResponse = await fetch(
+                    SETTINGS_API + "?email=" +
+                    encodeURIComponent(getUserEmail())
+                );
+
+                const settings = await readResponse(settingsResponse);
+
+                document.getElementById("warningDays").value =
+                    settings.warningDays ?? 30;
+
+                document.getElementById("collapseDays").value =
+                    settings.collapseDays ?? 3;
+
+                document.getElementById("enableMailAlerts").checked =
+                    settings.enableMailAlerts ?? true;
+
+                document.getElementById("enableSmsAlerts").checked =
+                    settings.enableSmsAlerts ?? false;
+
+            } catch (error) {
+                console.error("Settings loading error:", error);
+            }
+
+            loadLocalModuleSettings();
+        }
+
+        // SAVE PROFILE
+        document.getElementById("profileForm").addEventListener(
+            "submit",
+            async function (event) {
+
+                event.preventDefault();
+
+                const name =
+                    document.getElementById("profileName").value.trim();
+
+                if (!name) {
+                    showMessage("Please enter your name.", "error");
+                    return;
+                }
+
+                try {
+
+                    const response = await fetch(AUTH_API + "/profile", {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            email: getUserEmail(),
+                            name: name
+                        })
+                    });
+
+                    const result = await readResponse(response);
+
+                    currentUser.name = result.name || name;
+
+                    localStorage.setItem(
+                        "ums_user",
+                        JSON.stringify(currentUser)
+                    );
+
+                    showMessage("Profile updated successfully.");
+
+                } catch (error) {
+                    showMessage(error.message, "error");
+                }
+            }
+        );
+
+        // CHANGE PASSWORD
+        document.getElementById("passwordForm").addEventListener(
+            "submit",
+            async function (event) {
+
+                event.preventDefault();
+
+                const currentPassword =
+                    document.getElementById("currentPassword").value;
+
+                const newPassword =
+                    document.getElementById("newPassword").value;
+
+                const confirmPassword =
+                    document.getElementById("confirmPassword").value;
+
+                if (newPassword !== confirmPassword) {
+                    showMessage("New password and confirm password do not match.", "error");
+                    return;
+                }
+
+                if (newPassword.length < 6) {
+                    showMessage("Password must contain at least 6 characters.", "error");
+                    return;
+                }
+
+                try {
+
+                    const response = await fetch(
+                        AUTH_API + "/change-password",
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                email: getUserEmail(),
+                                currentPassword: currentPassword,
+                                newPassword: newPassword
+                            })
+                        }
+                    );
+
+                    const result = await readResponse(response);
+
+                    document.getElementById("passwordForm").reset();
+
+                    showMessage(
+                        result.message || "Password changed successfully."
+                    );
+
+                } catch (error) {
+                    showMessage(error.message, "error");
+                }
+            }
+        );
+
+        // SAVE NOTIFICATION AND CERTIFICATE SETTINGS
+        async function saveSystemPreferences(button) {
+
+            if (!getUserEmail()) {
+                showMessage("Please login again.", "error");
+                return;
+            }
+
+            const warningDays =
+                Number(document.getElementById("warningDays").value);
+
+            const collapseDays =
+                Number(document.getElementById("collapseDays").value);
+
+            if (
+                ![7, 15, 30, 60].includes(warningDays) ||
+                ![1, 3, 7].includes(collapseDays)
+            ) {
+                showMessage("Please select valid certificate settings.", "error");
+                return;
+            }
+
+            const payload = {
+                email: getUserEmail(),
+                warningDays: warningDays,
+                collapseDays: collapseDays,
+                enableMailAlerts:
+                    document.getElementById("enableMailAlerts").checked,
+                enableSmsAlerts:
+                    document.getElementById("enableSmsAlerts").checked
+            };
+
+            try {
+
+                if (button) button.disabled = true;
+
+                const response = await fetch(SETTINGS_API, {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await readResponse(response);
+
+                showMessage(
+                    result.message || "Settings saved successfully."
+                );
+
+            } catch (error) {
+                showMessage(error.message, "error");
+            } finally {
+                if (button) button.disabled = false;
+            }
+        }
+
+        // TEST EMAIL
+        async function sendTestNotification() {
+
+            if (!getUserEmail()) {
+                showMessage("Please login again.", "error");
+                return;
+            }
+
+            try {
+
+                const response = await fetch(
+                    SETTINGS_API + "/test-email",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            email: getUserEmail()
+                        })
+                    }
+                );
+
+                const result = await readResponse(response);
+
+                showMessage(
+                    result.message || "Test email sent successfully."
+                );
+
+            } catch (error) {
+                showMessage(error.message, "error");
+            }
+        }
+
+        // LOCAL MODULE PREFERENCES
+        const moduleFields = {
+
+            website: [
+                "websiteInterval",
+                "websiteResponseLimit",
+                "websiteFailureLimit"
+            ],
+
+            network: [
+                "networkInterval",
+                "networkTimeout",
+                "networkFailureLimit"
+            ],
+
+            server: [
+                "serverCpuThreshold",
+                "serverMemoryThreshold",
+                "serverDiskThreshold"
+            ],
+
+            endpoint: [
+                "endpointCpuThreshold",
+                "endpointMemoryThreshold",
+                "endpointDiskThreshold"
+            ],
+
+            application: [
+                "applicationInterval",
+                "applicationResponseLimit"
+            ],
+
+            api: [
+                "apiInterval",
+                "apiResponseLimit",
+                "apiFailureLimit"
+            ]
+        };
+
+        function getLocalSettingsKey() {
+            return "ums_module_preferences_" + (getUserEmail() || "guest");
+        }
+
+        function loadLocalModuleSettings() {
+
+            let saved = {};
+
+            try {
+                saved = JSON.parse(
+                    localStorage.getItem(getLocalSettingsKey()) || "{}"
+                );
+            } catch (error) {
+                saved = {};
+            }
+
+            Object.keys(moduleFields).forEach(module => {
+
+                moduleFields[module].forEach(field => {
+
+                    const input = document.getElementById(field);
+
+                    if (input && saved[field] !== undefined) {
+                        input.value = saved[field];
+                    }
+
+                });
+
+            });
+        }
+
+        function saveLocalModuleSettings(module) {
+
+            const fields = moduleFields[module];
+
+            if (!fields) return;
+
+            let saved = {};
+
+            try {
+                saved = JSON.parse(
+                    localStorage.getItem(getLocalSettingsKey()) || "{}"
+                );
+            } catch (error) {
+                saved = {};
+            }
+
+            for (const field of fields) {
+
+                const input = document.getElementById(field);
+
+                if (!input) continue;
+
+                const value = Number(input.value);
+
+                if (
+                    !Number.isFinite(value) ||
+                    value <= 0 ||
+                    !Number.isInteger(value)
+                ) {
+                    showMessage(
+                        "Please enter valid positive whole numbers.",
+                        "error"
+                    );
+                    return;
+                }
+
+                if (
+                    field.toLowerCase().includes("threshold") &&
+                    value > 100
+                ) {
+                    showMessage(
+                        "Percentage thresholds must be between 1 and 100.",
+                        "error"
+                    );
+                    return;
+                }
+
+                saved[field] = value;
+            }
+
+            localStorage.setItem(
+                getLocalSettingsKey(),
+                JSON.stringify(saved)
+            );
+
+            showMessage(
+                module.charAt(0).toUpperCase() +
+                module.slice(1) +
+                " preferences saved in this browser. Backend integration is pending."
+            );
+        }
+
+        // INITIALIZE SETTINGS PAGE
+        loadSettingsData();
+
+    </script>
+
+</body>
+
+</html>

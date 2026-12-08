@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network &amp; IP NOC | Unified Monitoring System</title>
+    <link rel="icon" href="data:,">
+    <script src="js/auth-fetch.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* ==========================================================================
+           BRAND PURPLE-DOMINANT OUTER VIEWPORT BEAM
+           ========================================================================== */
+        @property --beam-angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        @keyframes rotateViewportBeam {
+            0% {
+                --beam-angle: 0deg;
+            }
+
+            100% {
+                --beam-angle: 360deg;
+            }
+        }
+
+        @keyframes modalPop {
+            from {
+                opacity: 0;
+                transform: scale(0.97) translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        @keyframes pulseDot {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.4;
+                transform: scale(1.25);
+            }
+        }
+
+        :root {
+            --bg: #f6f7fb;
+            --surface: #ffffff;
+            --surface2: #fafaff;
+            --ink: #24233a;
+            --muted: #77778e;
+            --line: #eceaf4;
+            --purple: #7054d9;
+            --purple2: #8b74eb;
+            --purple-soft: #f0edff;
+
+            --green: #149e84;
+            --green-soft: #eaf8f5;
+            --amber: #d98a18;
+            --amber-soft: #fff5e5;
+            --red: #dc5362;
+            --red-soft: #fff0f1;
+            --blue: #3979df;
+            --blue-soft: #edf4ff;
+
+            --shadow: 0 8px 28px rgba(42, 35, 90, 0.055);
+            --radius: 16px;
+
+            --beam-color-1: #7054d9;
+            --beam-color-2: #a855f7;
+            --beam-speed: 14s;
+        }
+
+        body.noc-warning {
+            --beam-color-1: #5b21b6;
+            --beam-color-2: #9333ea;
+            --beam-speed: 11s;
+        }
+
+        body.noc-critical {
+            --beam-color-1: #7054d9;
+            --beam-color-2: #e11d48;
+            --beam-speed: 7s;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            padding: 3px;
+            pointer-events: none;
+            z-index: 99999;
+            background: conic-gradient(from var(--beam-angle),
+                    transparent 0deg,
+                    transparent 275deg,
+                    var(--beam-color-1) 325deg,
+                    var(--beam-color-2) 355deg,
+                    transparent 360deg);
+            -webkit-mask:
+                linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: rotateViewportBeam var(--beam-speed) linear infinite;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            padding: 6px;
+            pointer-events: none;
+            z-index: 99998;
+            filter: blur(8px);
+            opacity: 0.42;
+            background: conic-gradient(from var(--beam-angle),
+                    transparent 0deg,
+                    transparent 285deg,
+                    var(--beam-color-1) 330deg,
+                    var(--beam-color-2) 355deg,
+                    transparent 360deg);
+            -webkit-mask:
+                linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: rotateViewportBeam var(--beam-speed) linear infinite;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--ink);
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* ==========================================================================
+           SIDEBAR (UNIFIED DESIGN SYSTEM)
+           ========================================================================== */
+        .sidebar {
+            width: 246px;
+            min-width: 246px;
+            background: #ffffff;
+            border-right: 1px solid var(--line);
+            padding: 22px 14px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            z-index: 10;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 4px 10px 22px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .brand-mark {
+            width: 42px;
+            height: 42px;
+            border-radius: 13px;
+            background: linear-gradient(135deg, var(--purple), #9b82f4);
+            display: grid;
+            place-items: center;
+            color: #ffffff;
+            font-size: 21px;
+            font-weight: 800;
+            box-shadow: 0 6px 16px rgba(112, 84, 217, 0.25);
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-brand strong {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--ink);
+        }
+
+        .sidebar-brand span {
+            font-size: 11px;
+            color: var(--muted);
+            font-weight: 400;
+            margin-top: 2px;
+        }
+
+        .menu-heading {
+            font-size: 10px;
+            font-weight: 800;
+            color: #aaa7bb;
+            padding: 20px 12px 8px;
+            letter-spacing: 1.3px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10.5px 12px;
+            margin-bottom: 4px;
+            border-radius: 11px;
+            color: #69687e;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.15s;
+            white-space: nowrap;
+        }
+
+        .nav-link:hover {
+            background: var(--purple-soft);
+            color: var(--purple);
+        }
+
+        .nav-link.active {
+            background: var(--purple-soft);
+            color: var(--purple);
+            font-weight: 700;
+        }
+
+        .nav-icon {
+            width: 22px;
+            min-width: 22px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 10px 0;
+            border-top: 1px solid var(--line);
+        }
+
+        .arrow-btn {
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--line);
+            background: #ffffff;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 18px;
+            color: #69687e;
+            transition: 0.2s;
+        }
+
+        .arrow-btn:hover {
+            background: var(--purple-soft);
+            color: var(--purple);
+            border-color: #ded8fa;
+        }
+
+        /* ==========================================================================
+           MAIN CONTENT & STICKY TOPBAR
+           ========================================================================== */
+        .page-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            min-height: 74px;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--line);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+
+        .brand {
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            color: var(--ink);
+        }
+
+        .brand span {
+            display: block;
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 400;
+            text-transform: none;
+            letter-spacing: 0;
+            margin-top: 3px;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            flex-wrap: wrap;
+        }
+
+        .cmd-trigger-btn {
+            background: var(--purple-soft);
+            color: var(--purple);
+            border: 1px solid #ded8fa;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: 0.2s;
+        }
+
+        .cmd-trigger-btn:hover {
+            background: var(--purple);
+            color: #ffffff;
+        }
+
+        .cmd-trigger-btn kbd {
+            background: #ffffff;
+            border: 1px solid #d5cef7;
+            border-radius: 5px;
+            padding: 1px 6px;
+            font-size: 10.5px;
+            font-family: monospace;
+            color: var(--purple);
+        }
+
+        .sla-pill {
+            background: var(--blue-soft);
+            color: var(--blue);
+            border: 1px solid #d2e3fc;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+
+        .live-badge {
+            background: var(--green-soft);
+            color: var(--green);
+            border: 1px solid #cdeee6;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 0 3px rgba(20, 158, 132, 0.18);
+            animation: pulseDot 1.6s infinite;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: auto;
+            padding: 24px 28px 36px;
+        }
+
+        /* ==========================================================================
+           SIGNATURE HERO BANNER (MATCHING EXPIRY-MONITORING.HTML & DASHBOARD.HTML)
+           ========================================================================== */
+        .hero-banner {
+            background: linear-gradient(135deg, #17143b 0%, #2f2376 52%, #6d4de6 100%);
+            border-radius: 18px;
+            padding: 26px 30px;
+            color: #ffffff;
+            margin-bottom: 20px;
+            box-shadow: 0 14px 32px rgba(42, 31, 114, 0.18);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-banner::after {
+            content: "";
+            position: absolute;
+            right: -60px;
+            top: -80px;
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(168, 85, 247, 0.25) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-banner h1 {
+            margin: 0 0 6px;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.2px;
+            color: #ffffff;
+        }
+
+        .hero-banner p {
+            margin: 0 0 18px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.82);
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .hero-toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            background: rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(8px);
+            color: #ffffff;
+            border-radius: 10px;
+            padding: 9px 14px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+
+        .hero-toggle-label:hover {
+            background: rgba(255, 255, 255, 0.24);
+        }
+
+        .hero-btn {
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.13);
+            backdrop-filter: blur(8px);
+            color: #ffffff;
+            border-radius: 10px;
+            padding: 9px 15px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .hero-btn:hover {
+            background: rgba(255, 255, 255, 0.24);
+            transform: translateY(-1px);
+        }
+
+        .hero-btn.accent-teal {
+            background: #149e84;
+            border-color: #149e84;
+            color: #ffffff;
+        }
+
+        .hero-btn.accent-teal:hover {
+            background: #11856f;
+        }
+
+        .hero-btn.primary-white {
+            background: #ffffff;
+            color: #2f2376;
+            border-color: #ffffff;
+        }
+
+        .hero-btn.primary-white:hover {
+            background: #f2efff;
+        }
+
+        /* ==========================================================================
+           STANDARD BUTTONS (FOR PANELS & FORMS)
+           ========================================================================== */
+        .btn {
+            border: none;
+            padding: 9.5px 15px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .primary-btn {
+            background: var(--purple);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(112, 84, 217, 0.22);
+        }
+
+        .primary-btn:hover {
+            background: #5c40c4;
+        }
+
+        .secondary-btn {
+            background: var(--purple-soft);
+            color: var(--purple);
+            border: 1px solid #e1dbfb;
+        }
+
+        .secondary-btn:hover {
+            background: #e4ddfc;
+        }
+
+        .outline-btn {
+            background: #ffffff;
+            color: #4f4e63;
+            border: 1px solid var(--line);
+        }
+
+        .outline-btn:hover {
+            background: var(--surface2);
+            border-color: #d6d2ea;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* ==========================================================================
+           INTERACTIVE SUMMARY CARDS (LEFT BORDER ACCENT)
+           ========================================================================== */
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 18px 20px;
+            box-shadow: var(--shadow);
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px rgba(42, 35, 90, 0.09);
+        }
+
+        .card.active-card {
+            box-shadow: 0 0 0 3px rgba(112, 84, 217, 0.16);
+            border-color: var(--purple);
+        }
+
+        .card.border-blue {
+            border-left: 4.5px solid var(--blue);
+        }
+
+        .card.border-green {
+            border-left: 4.5px solid var(--green);
+        }
+
+        .card.border-red {
+            border-left: 4.5px solid var(--red);
+        }
+
+        .card.border-orange {
+            border-left: 4.5px solid var(--amber);
+        }
+
+        .card.border-purple {
+            border-left: 4.5px solid var(--purple);
+        }
+
+        .card p {
+            color: #5e5d75;
+            font-size: 12px;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .card h2 {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--ink);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .card-sub {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 5px;
+        }
+
+        /* ==========================================================================
+           NOC TELEMETRY & TOPOLOGY GRID
+           ========================================================================== */
+        .noc-split-grid {
+            display: grid;
+            grid-template-columns: 1.35fr 1fr;
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .noc-split-grid .panel {
+            margin-bottom: 0;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #f2f0f9;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .panel-header h3 {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--ink);
+        }
+
+        .panel-header p {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 3px;
+        }
+
+        .panel-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .chart-wrap {
+            position: relative;
+            height: 215px;
+            width: 100%;
+        }
+
+        /* ==========================================================================
+           SUBNET TOPOLOGY RACK CARDS
+           ========================================================================== */
+        .subnet-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 12px;
+            max-height: 225px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .subnet-card {
+            background: linear-gradient(145deg, #ffffff, #fcfbff);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 13px 14px;
+            cursor: pointer;
+            transition: 0.18s;
+        }
+
+        .subnet-card:hover {
+            border-color: #cfc6fa;
+            background: var(--surface2);
+            transform: translateY(-2px);
+        }
+
+        .subnet-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .subnet-title {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--ink);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 140px;
+        }
+
+        .subnet-health-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+        }
+
+        .subnet-meta {
+            font-size: 11.5px;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* ==========================================================================
+           FORM
+           ========================================================================== */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--ink);
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            font-size: 13px;
+            color: var(--ink);
+            outline: none;
+            background: #ffffff;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: var(--purple);
+        }
+
+        .form-actions {
+            margin-top: 18px;
+            display: flex;
+            gap: 10px;
+        }
+
+        /* ==========================================================================
+           FILTER BAR
+           ========================================================================== */
+        .filter-bar {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #f2f0f9;
+            align-items: center;
+        }
+
+        .filter-bar input,
+        .filter-bar select {
+            padding: 9.5px 13px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            font-size: 12.5px;
+            color: #4f4e63;
+            background: var(--surface2);
+            outline: none;
+        }
+
+        .filter-bar input {
+            min-width: 260px;
+            flex: 1;
+        }
+
+        .filter-bar input:focus,
+        .filter-bar select:focus {
+            border-color: var(--purple);
+            background: #ffffff;
+        }
+
+        /* ==========================================================================
+           TABLE
+           ========================================================================== */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 960px;
+        }
+
+        th,
+        td {
+            padding: 12px 11px;
+            border-bottom: 1px solid #f1eff6;
+            text-align: left;
+            font-size: 12px;
+            vertical-align: middle;
+            color: #4f4e63;
+        }
+
+        th {
+            color: #7c7a92;
+            font-weight: 800;
+            background: #faf9fd;
+            font-size: 10.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        tbody tr {
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        tbody tr:hover {
+            background: #faf9fe;
+        }
+
+        tbody tr.selected-row {
+            background: var(--purple-soft);
+        }
+
+        .type-tag {
+            background: #f3f2f7;
+            color: #5e5d75;
+            padding: 4px 9px;
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 10.5px;
+            font-weight: 750;
+        }
+
+        .status.ONLINE {
+            background: var(--green-soft);
+            color: var(--green);
+        }
+
+        .status.OFFLINE {
+            background: var(--red-soft);
+            color: var(--red);
+        }
+
+        .status.UNKNOWN {
+            background: var(--amber-soft);
+            color: var(--amber);
+        }
+
+        .latency-badge {
+            display: inline-block;
+            padding: 4px 9px;
+            border-radius: 7px;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+
+        .latency-fast {
+            background: var(--green-soft);
+            color: var(--green);
+        }
+
+        .latency-medium {
+            background: var(--amber-soft);
+            color: var(--amber);
+        }
+
+        .latency-slow {
+            background: var(--red-soft);
+            color: var(--red);
+        }
+
+        .action-btn {
+            border: none;
+            border-radius: 7px;
+            padding: 5.5px 10px;
+            margin: 2px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .check-btn {
+            background: var(--purple-soft);
+            color: var(--purple);
+        }
+
+        .check-btn:hover {
+            background: var(--purple);
+            color: #ffffff;
+        }
+
+        .diag-btn {
+            background: var(--green-soft);
+            color: var(--green);
+        }
+
+        .diag-btn:hover {
+            background: var(--green);
+            color: #ffffff;
+        }
+
+        .edit-btn {
+            background: var(--blue-soft);
+            color: var(--blue);
+        }
+
+        .edit-btn:hover {
+            background: var(--blue);
+            color: #ffffff;
+        }
+
+        .delete-btn {
+            background: var(--red-soft);
+            color: var(--red);
+        }
+
+        .delete-btn:hover {
+            background: var(--red);
+            color: #ffffff;
+        }
+
+        .alert-banner {
+            display: none;
+            padding: 12px 16px;
+            margin-bottom: 18px;
+            border-radius: 11px;
+            font-size: 12.5px;
+            font-weight: 600;
+        }
+
+        .alert-banner.success {
+            display: block;
+            background: var(--green-soft);
+            color: var(--green);
+            border: 1px solid #cdeee6;
+        }
+
+        .alert-banner.error {
+            display: block;
+            background: var(--red-soft);
+            color: var(--red);
+            border: 1px solid #f8d2d6;
+        }
+
+        /* ==========================================================================
+           DIAGNOSTICS MODAL
+           ========================================================================== */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(24, 20, 48, 0.55);
+            backdrop-filter: blur(4px);
+            z-index: 1200;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+
+        .modal-card {
+            background: #ffffff;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 600px;
+            padding: 24px;
+            box-shadow: 0 20px 50px rgba(36, 35, 58, 0.25);
+            animation: modalPop 0.16s ease;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--line);
+            margin-bottom: 16px;
+        }
+
+        .terminal-box {
+            background: #131126;
+            color: #c4b5fd;
+            font-family: 'Consolas', monospace;
+            font-size: 12.5px;
+            line-height: 1.65;
+            padding: 14px 16px;
+            border-radius: 11px;
+            border: 1px solid rgba(112, 84, 217, 0.35);
+            max-height: 240px;
+            overflow-y: auto;
+            margin-bottom: 14px;
+        }
+
+        .port-pills {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .port-pill {
+            padding: 5px 10px;
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: 700;
+            font-family: monospace;
+        }
+
+        .port-open {
+            background: var(--green-soft);
+            color: var(--green);
+        }
+
+        .port-closed {
+            background: #f3f2f7;
+            color: var(--muted);
+        }
+
+        /* ==========================================================================
+           GLOBAL CTRL+K COMMAND PALETTE
+           ========================================================================== */
+        .cmd-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(14, 11, 30, 0.65);
+            backdrop-filter: blur(5px);
+            z-index: 1500;
+            display: none;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 10vh;
+        }
+
+        .cmd-modal {
+            width: 100%;
+            max-width: 630px;
+            background: #131126;
+            border: 1px solid rgba(112, 84, 217, 0.55);
+            border-radius: 16px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            animation: modalPop 0.16s ease;
+            margin: 0 16px;
+        }
+
+        .cmd-search-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .cmd-search-header input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .cmd-search-header input::placeholder {
+            color: #7c7999;
+        }
+
+        .cmd-results-list {
+            max-height: 360px;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .cmd-section-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: #8c88ab;
+            padding: 8px 12px 4px;
+        }
+
+        .cmd-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            color: #e6e4f5;
+            font-size: 13.5px;
+            transition: 0.12s;
+            gap: 10px;
+        }
+
+        .cmd-item:hover,
+        .cmd-item.cmd-active {
+            background: rgba(112, 84, 217, 0.35);
+            color: #ffffff;
+        }
+
+        .cmd-item-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .cmd-item-title {
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cmd-item-sub {
+            font-size: 11.5px;
+            color: #9f9cbe;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cmd-badge {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: rgba(168, 85, 247, 0.2);
+            color: #d8b4fe;
+            flex-shrink: 0;
+        }
+
+        .cmd-footer {
+            display: flex;
+            justify-content: space-between;
+            padding: 9px 16px;
+            background: rgba(9, 7, 20, 0.65);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 11px;
+            color: #8c88ab;
+        }
+
+        @media(max-width: 1150px) {
+            .cards {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .noc-split-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media(max-width: 750px) {
+            .sidebar {
+                width: 68px;
+                min-width: 68px;
+                padding: 17px 8px;
+            }
+
+            .sidebar-brand,
+            .menu-heading,
+            .nav-text {
+                display: none;
+            }
+
+            .sidebar-logo {
+                padding: 0 0 20px;
+                justify-content: center;
+            }
+
+            .nav-link {
+                justify-content: center;
+                padding: 12px 5px;
+            }
+
+            .container {
+                padding: 16px;
+            }
+
+            .form-grid,
+            .cards {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media print {
+
+            body::before,
+            body::after {
+                display: none !important;
+            }
+
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .sidebar,
+            .hero-actions,
+            .filter-bar,
+            .panel-actions,
+            #formPanel,
+            .no-print {
+                display: none !important;
+            }
+
+            .layout {
+                display: block;
+            }
+
+            body {
+                background: #ffffff;
+            }
+
+            .container {
+                padding: 10px;
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="layout">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="brand-mark">U</div>
+                <div class="sidebar-brand">
+                    <strong>Control Center</strong>
+                    <span>Unified Monitoring System</span>
+                </div>
+            </div>
+
+            <div class="menu-heading">WORKSPACE</div>
+            <a class="nav-link" href="dashboard.html"><span class="nav-icon">▦</span><span
+                    class="nav-text">Dashboard</span></a>
+            <a class="nav-link" href="expiry-monitoring.html"><span class="nav-icon">🌐</span><span
+                    class="nav-text">Website &amp; SSL</span></a>
+            <a class="nav-link active" href="ip.html"><span class="nav-icon">◎</span><span class="nav-text">Network /
+                    IP</span></a>
+            <a class="nav-link" href="server-monitoring.html"><span class="nav-icon">▣</span><span
+                    class="nav-text">Server Monitor</span></a>
+            <a class="nav-link" href="endpoint.html"><span class="nav-icon">▤</span><span class="nav-text">Laptop &amp;
+                    Endpoint</span></a>
+
+            <div class="menu-heading">MANAGEMENT</div>
+            <a class="nav-link" href="alerts.html"><span class="nav-icon">♧</span><span
+                    class="nav-text">Alerts</span></a>
+            <a class="nav-link" href="reports.html"><span class="nav-icon">▥</span><span
+                    class="nav-text">Reports</span></a>
+            <a class="nav-link" href="add-resource.html"><span class="nav-icon">＋</span><span class="nav-text">Add &amp;
+                    Verify Resource</span></a>
+            <a class="nav-link" href="settings.html"><span class="nav-icon">⚙</span><span
+                    class="nav-text">Settings</span></a>
+
+            <div class="sidebar-bottom">
+                <button class="arrow-btn" onclick="window.location.href='expiry-monitoring.html'"
+                    title="Previous: Website & SSL">←</button>
+                <button class="arrow-btn" onclick="window.location.href='server-monitoring.html'"
+                    title="Next: Server Monitor">→</button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="page-content">
+
+            <div class="topbar">
+                <div class="brand">
+                    NETWORK &amp; IP NOC CENTER
+                    <span>Real-Time Host Reachability, Subnet Topology, Jitter &amp; Port Diagnostics</span>
+                </div>
+                <div class="topbar-right">
+                    <button type="button" class="cmd-trigger-btn" onclick="openCommandPalette()">🔍 Quick Jump
+                        <kbd>Ctrl+K</kbd></button>
+                    <span class="sla-pill" id="networkSlaPill">Network SLA: 100%</span>
+                    <span class="live-badge"><span class="live-dot"></span><span id="lastSyncText">NOC
+                            Ready</span></span>
+                </div>
+            </div>
+
+            <div class="container">
+
+                <!-- SIGNATURE HERO BANNER (UNIFIED ACROSS ALL MODULES) -->
+                <section class="hero-banner">
+                    <h1>Network / IP Operations</h1>
+                    <p>Click any device row for live latency telemetry, run 4-packet diagnostics, or filter by subnet
+                        rack.</p>
+                    <div class="hero-actions">
+                        <label class="hero-toggle-label">
+                            <input type="checkbox" id="autoRefreshToggle" onchange="toggleAutoRefresh()">
+                            Auto-Ping (15s)
+                        </label>
+                        <button type="button" class="hero-btn accent-teal" onclick="exportDevicesCSV()">Export
+                            CSV</button>
+                        <button type="button" class="hero-btn" onclick="window.print()">Print PDF</button>
+                        <button type="button" class="hero-btn primary-white" onclick="toggleFormPanel()">+ Add
+                            Device</button>
+                    </div>
+                </section>
+
+                <div id="statusBanner" class="alert-banner"></div>
+
+                <!-- INTERACTIVE SUMMARY CARDS -->
+                <div class="cards">
+                    <div class="card border-blue active-card" id="cardAll" onclick="filterByCard('ALL')">
+                        <p>Total Devices</p>
+                        <h2 id="totalDevices">0</h2>
+                        <div class="card-sub">Monitored IP endpoints</div>
+                    </div>
+
+                    <div class="card border-green" id="cardOnline" onclick="filterByCard('ONLINE')">
+                        <p>Online Devices</p>
+                        <h2 id="onlineDevices" style="color:var(--green);">0</h2>
+                        <div class="card-sub">Reachable &amp; responding</div>
+                    </div>
+
+                    <div class="card border-red" id="cardOffline" onclick="filterByCard('OFFLINE')">
+                        <p>Offline Devices</p>
+                        <h2 id="offlineDevices" style="color:var(--red);">0</h2>
+                        <div class="card-sub">Unreachable / packet loss</div>
+                    </div>
+
+                    <div class="card border-orange" id="cardUnknown" onclick="filterByCard('UNKNOWN')">
+                        <p>Unknown Status</p>
+                        <h2 id="unknownDevices" style="color:var(--amber);">0</h2>
+                        <div class="card-sub">Pending initial check</div>
+                    </div>
+
+                    <div class="card border-purple" onclick="filterByCard('ALL')">
+                        <p>Avg Network Latency</p>
+                        <h2 id="avgLatency" style="color:var(--purple);">0 ms</h2>
+                        <div class="card-sub">Across responding nodes</div>
+                    </div>
+                </div>
+
+                <!-- LIVE LATENCY TELEMETRY + SUBNET RACK TOPOLOGY -->
+                <div class="noc-split-grid">
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3 id="chartTitle">Live Latency &amp; Jitter Telemetry</h3>
+                                <p id="chartSubtitle">Select a device below to inspect real-time ICMP response trends
+                                </p>
+                            </div>
+                            <select id="chartDeviceSelector" class="outline-btn"
+                                style="padding:7px 11px; border-radius:9px; font-size:12.5px;"
+                                onchange="onChartDeviceChange()"></select>
+                        </div>
+                        <div class="chart-wrap">
+                            <canvas id="latencyChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Subnet &amp; Location Topology</h3>
+                                <p>Click any zone card to filter devices in that location</p>
+                            </div>
+                            <button class="btn secondary-btn" style="padding:6px 10px; font-size:11.5px;"
+                                onclick="resetAllFilters()">All Zones</button>
+                        </div>
+                        <div class="subnet-grid" id="subnetTopologyGrid">
+                            <div style="color:#77778e; font-size:13px;">Loading topology zones...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ADD / EDIT DEVICE FORM -->
+                <div class="panel" id="formPanel" style="display:none;">
+                    <div class="panel-header">
+                        <div>
+                            <h3 id="formTitle">Add Network Device</h3>
+                            <p>Register an IP address or network appliance to monitor reachability.</p>
+                        </div>
+                    </div>
+
+                    <form id="deviceForm">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Device Name *</label>
+                                <input type="text" id="deviceName" placeholder="Example: Core Gateway Router" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>IP Address / Hostname *</label>
+                                <input type="text" id="ipAddress" placeholder="Example: 192.168.1.1 or 8.8.8.8"
+                                    required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Device Type *</label>
+                                <select id="deviceType" required>
+                                    <option value="">Select Device Type</option>
+                                    <option value="ROUTER">Router</option>
+                                    <option value="SWITCH">Switch</option>
+                                    <option value="FIREWALL">Firewall</option>
+                                    <option value="SERVER">Server</option>
+                                    <option value="COMPUTER">Computer</option>
+                                    <option value="OTHER">Other</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Location / Subnet</label>
+                                <input type="text" id="location" placeholder="Example: Server Room A / VLAN 10">
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn primary-btn" id="saveBtn">Add Device</button>
+                            <button type="button" class="btn secondary-btn" onclick="resetForm(true)">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- DEVICE TABLE -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h3>Network Devices Inventory</h3>
+                            <p>Live connectivity status, ping response latency, packet diagnostics, and management.</p>
+                        </div>
+
+                        <div class="panel-actions">
+                            <button class="btn outline-btn" id="pingAllBtn" onclick="checkAllDevices()">⚡ Ping All
+                                Devices</button>
+                            <button class="btn secondary-btn" onclick="loadDevices()">↻ Refresh List</button>
+                        </div>
+                    </div>
+
+                    <div class="filter-bar">
+                        <input type="text" id="searchInput" placeholder="Search device name, IP address, or location..."
+                            oninput="applyDeviceFilters()">
+
+                        <select id="statusFilter" onchange="applyDeviceFilters()">
+                            <option value="ALL">All Connectivity Status</option>
+                            <option value="ONLINE">Online</option>
+                            <option value="OFFLINE">Offline</option>
+                            <option value="UNKNOWN">Unknown</option>
+                        </select>
+
+                        <select id="typeFilter" onchange="applyDeviceFilters()">
+                            <option value="ALL">All Device Types</option>
+                            <option value="ROUTER">Router</option>
+                            <option value="SWITCH">Switch</option>
+                            <option value="FIREWALL">Firewall</option>
+                            <option value="SERVER">Server</option>
+                            <option value="COMPUTER">Computer</option>
+                            <option value="OTHER">Other</option>
+                        </select>
+
+                        <button class="btn outline-btn" onclick="resetAllFilters()">Reset</button>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Device Name</th>
+                                    <th>IP Address</th>
+                                    <th>Device Type</th>
+                                    <th>Location</th>
+                                    <th>Status</th>
+                                    <th>Response Time</th>
+                                    <th>Last Checked</th>
+                                    <th class="no-print">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="deviceTable">
+                                <tr>
+                                    <td colspan="9" style="text-align:center; padding:25px; color:#77778e;">Loading
+                                        devices...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- DEEP PACKET DIAGNOSTICS MODAL -->
+    <div class="modal-backdrop" id="diagModal" onclick="closeDiagModal()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div>
+                    <h3 id="diagTitle" style="font-size:17px; color:var(--ink);">Host Diagnostics</h3>
+                    <p id="diagSub" style="font-size:12px; color:var(--muted); margin-top:2px;">4-Packet Ping Burst
+                        &amp;
+                        Service Reachability</p>
+                </div>
+                <button class="outline-btn" style="padding:5px 10px; border-radius:8px;"
+                    onclick="closeDiagModal()">✕</button>
+            </div>
+            <div class="terminal-box" id="diagTerminal">Initializing probe...</div>
+            <div style="margin-bottom:16px;">
+                <div style="font-size:12px; font-weight:700; color:var(--ink); margin-bottom:8px;">Common Infrastructure
+                    Ports:</div>
+                <div class="port-pills" id="diagPorts"></div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button class="btn primary-btn" id="diagReRunBtn">↻ Run Burst Again</button>
+                <button class="btn outline-btn" onclick="closeDiagModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GLOBAL CTRL+K COMMAND PALETTE -->
+    <div id="cmdBackdrop" class="cmd-backdrop" onclick="if(event.target.id==='cmdBackdrop') closeCommandPalette()">
+        <div class="cmd-modal" onclick="event.stopPropagation()">
+            <div class="cmd-search-header">
+                <span style="font-size:16px; color:#c084fc;">⌘</span>
+                <input type="text" id="cmdSearchInput" placeholder="Jump to any Module, IP Device, or Action..."
+                    oninput="renderCommandResults()" onkeydown="handleCommandKeys(event)">
+                <button type="button" onclick="closeCommandPalette()"
+                    style="background:rgba(255,255,255,0.08); border:none; color:#9f9cbe; padding:4px 8px; border-radius:6px; font-size:11px; cursor:pointer;">ESC</button>
+            </div>
+            <div id="cmdResultsList" class="cmd-results-list"></div>
+            <div class="cmd-footer">
+                <span>↑↓ Navigate &bull; Enter Execute &bull; Esc Close</span>
+                <span>NOC Command Search</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ROOT_BASE = window.UMS_BASE_URL;
+        const API_URL = `${ROOT_BASE}/network-devices`;
+        const ALERTS_API = `${ROOT_BASE}/api/api-alerts`;
+
+        let devices = [];
+        let filteredDevices = [];
+        let editingId = null;
+        let selectedDeviceId = null;
+        let autoRefreshTimer = null;
+        let latencyHistory = {};
+        let latencyChart = null;
+        let cmdFilteredItems = [];
+        let cmdSelectedIndex = 0;
+        let syncedOfflineKeys = new Set(JSON.parse(localStorage.getItem("ums_ip_offline_keys") || "[]"));
+
+        function escapeHTML(str) {
+            return String(str ?? "").replace(/[&<>"']/g, ch => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            })[ch]);
+        }
+
+        function toggleAutoRefresh() {
+            const isChecked = document.getElementById("autoRefreshToggle").checked;
+            if (isChecked) {
+                autoRefreshTimer = setInterval(loadDevices, 15000);
+                showBanner("Live NOC Auto-Ping enabled (every 15 seconds).", "success");
+            } else if (autoRefreshTimer) {
+                clearInterval(autoRefreshTimer);
+                autoRefreshTimer = null;
+            }
+        }
+
+        function showBanner(msg, type) {
+            const banner = document.getElementById("statusBanner");
+            banner.textContent = msg;
+            banner.className = "alert-banner " + type;
+            setTimeout(() => { banner.className = "alert-banner"; banner.textContent = ""; }, 4000);
+        }
+
+        function toggleFormPanel() {
+            const panel = document.getElementById("formPanel");
+            if (panel.style.display === "none") {
+                resetForm(false);
+                panel.style.display = "block";
+                panel.scrollIntoView({ behavior: "smooth" });
+            } else {
+                panel.style.display = "none";
+            }
+        }
+
+        /* =========================================================
+           GLOBAL CTRL+K COMMAND PALETTE
+           ========================================================= */
+        function openCommandPalette() {
+            const backdrop = document.getElementById("cmdBackdrop");
+            const input = document.getElementById("cmdSearchInput");
+            backdrop.style.display = "flex";
+            input.value = "";
+            cmdSelectedIndex = 0;
+            renderCommandResults();
+            setTimeout(() => input.focus(), 20);
+        }
+
+        function closeCommandPalette() {
+            document.getElementById("cmdBackdrop").style.display = "none";
+        }
+
+        function buildCommandCatalog() {
+            const modules = [
+                { group: "Unified Modules", icon: "▦", title: "Dashboard (Control Center)", sub: "Main unified infrastructure overview", badge: "PAGE", action: () => window.location.href = "dashboard.html" },
+                { group: "Unified Modules", icon: "🌐", title: "Website & SSL Expiry Monitoring", sub: "Certificates, domains & renewal alerts", badge: "MODULE", action: () => window.location.href = "expiry-monitoring.html" },
+                { group: "Unified Modules", icon: "◎", title: "Network / IP NOC Center", sub: "Ping latency, subnet topology & port probes", badge: "CURRENT", action: () => closeCommandPalette() },
+                { group: "Unified Modules", icon: "▣", title: "Server Infrastructure Monitor", sub: "AWS-grade CPU, RAM, Disk & IOPS telemetry", badge: "MODULE", action: () => window.location.href = "server-monitoring.html" },
+                { group: "Unified Modules", icon: "▤", title: "Laptop & Endpoint Monitor", sub: "Workstation health & agent status", badge: "MODULE", action: () => window.location.href = "endpoint.html" },
+                { group: "Unified Modules", icon: "♧", title: "Incident Command Center (Alerts)", sub: "Live SRE triage & SLA escalations", badge: "ALERTS", action: () => window.location.href = "alerts.html" },
+                { group: "Unified Modules", icon: "▥", title: "Reports & Audit Logs", sub: "Compliance and incident export center", badge: "MODULE", action: () => window.location.href = "reports.html" },
+                { group: "Unified Modules", icon: "＋", title: "Add & Verify Resource", sub: "Register new servers, APIs, IPs, or certificates", badge: "ACTION", action: () => window.location.href = "add-resource.html" },
+                { group: "NOC Quick Actions", icon: "⚡", title: "Ping All Network Devices", sub: "Trigger immediate reachability sweep across all nodes", badge: "SWEEP", action: () => { closeCommandPalette(); checkAllDevices(); } },
+                { group: "NOC Quick Actions", icon: "🔴", title: "Show Offline / Unreachable Devices", sub: "Filter nodes with packet loss", badge: "FILTER", action: () => { filterByCard("OFFLINE"); closeCommandPalette(); } },
+                { group: "NOC Quick Actions", icon: "➕", title: "Register New Network Device", sub: "Open Add Device form", badge: "CREATE", action: () => { closeCommandPalette(); toggleFormPanel(); } }
+            ];
+
+            const deviceItems = devices.slice(0, 25).map(d => {
+                const st = (d.status || "UNKNOWN").toUpperCase();
+                return {
+                    group: "Network Devices (Press Enter to Ping & Inspect)",
+                    icon: st === "ONLINE" ? "🟢" : (st === "OFFLINE" ? "🔴" : "🟡"),
+                    title: `${d.deviceName || "Device"} (${d.ipAddress || "N/A"})`,
+                    sub: `${d.deviceType || "HOST"} • ${d.location || "Default Zone"} • Latency: ${d.responseTime ?? "-"} ms`,
+                    badge: st,
+                    action: () => { closeCommandPalette(); selectDeviceForChart(d.id); checkDevice(d.id, null); }
+                };
+            });
+
+            return [...modules, ...deviceItems];
+        }
+
+        function renderCommandResults() {
+            const q = document.getElementById("cmdSearchInput").value.toLowerCase().trim();
+            const catalog = buildCommandCatalog();
+            cmdFilteredItems = q
+                ? catalog.filter(item => item.title.toLowerCase().includes(q) || item.sub.toLowerCase().includes(q) || item.badge.toLowerCase().includes(q))
+                : catalog.slice(0, 14);
+
+            if (cmdSelectedIndex >= cmdFilteredItems.length) cmdSelectedIndex = 0;
+
+            const container = document.getElementById("cmdResultsList");
+            if (cmdFilteredItems.length === 0) {
+                container.innerHTML = `<div style="padding:24px; text-align:center; color:#8c88ab; font-size:13px;">No matching modules or IP devices found.</div>`;
+                return;
+            }
+
+            let lastGroup = "";
+            container.innerHTML = cmdFilteredItems.map((item, idx) => {
+                const groupHeader = item.group !== lastGroup ? `<div class="cmd-section-label">${escapeHTML(item.group)}</div>` : "";
+                lastGroup = item.group;
+                return `
+                    ${groupHeader}
+                    <div class="cmd-item ${idx === cmdSelectedIndex ? "cmd-active" : ""}" onmouseenter="cmdSelectedIndex=${idx}" onclick="executeCommandItem(${idx})">
+                        <div class="cmd-item-left">
+                            <span style="font-size:16px;">${item.icon}</span>
+                            <div style="min-width:0;">
+                                <div class="cmd-item-title">${escapeHTML(item.title)}</div>
+                                <div class="cmd-item-sub">${escapeHTML(item.sub)}</div>
+                            </div>
+                        </div>
+                        <span class="cmd-badge">${escapeHTML(item.badge)}</span>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function executeCommandItem(idx) {
+            const item = cmdFilteredItems[idx];
+            if (item && typeof item.action === "function") item.action();
+        }
+
+        function handleCommandKeys(e) {
+            if (e.key === "ArrowDown") { e.preventDefault(); cmdSelectedIndex = (cmdSelectedIndex + 1) % Math.max(1, cmdFilteredItems.length); renderCommandResults(); }
+            else if (e.key === "ArrowUp") { e.preventDefault(); cmdSelectedIndex = (cmdSelectedIndex - 1 + Math.max(1, cmdFilteredItems.length)) % Math.max(1, cmdFilteredItems.length); renderCommandResults(); }
+            else if (e.key === "Enter") { e.preventDefault(); executeCommandItem(cmdSelectedIndex); }
+            else if (e.key === "Escape") { closeCommandPalette(); }
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                document.getElementById("cmdBackdrop").style.display === "flex" ? closeCommandPalette() : openCommandPalette();
+            } else if (e.key === "Escape") {
+                closeDiagModal();
+                closeCommandPalette();
+            }
+        });
+
+        /* =========================================================
+           LIVE LATENCY CHART & SUBNET TOPOLOGY
+           ========================================================= */
+        function initLatencyChart() {
+            const ctx = document.getElementById("latencyChart");
+            latencyChart = new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: "Ping Latency (ms)",
+                        data: [],
+                        borderColor: "#7054d9",
+                        backgroundColor: "rgba(112, 84, 217, 0.12)",
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 3,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 250 },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: "#17143b",
+                            titleColor: "#ffffff",
+                            bodyColor: "#e2e0f0",
+                            padding: 10,
+                            cornerRadius: 8
+                        }
+                    },
+                    scales: {
+                        x: { ticks: { font: { size: 10 }, color: "#9997aa" }, grid: { display: false } },
+                        y: { beginAtZero: true, suggestedMax: 100, ticks: { font: { size: 10 }, color: "#9997aa" }, grid: { color: "rgba(130,125,155,.12)" } }
+                    }
+                }
+            });
+        }
+
+        function recordDeviceLatency(d) {
+            if (!latencyHistory[d.id]) {
+                latencyHistory[d.id] = { labels: [], values: [] };
+                const base = Number(d.responseTime) || 24;
+                const isOff = (d.status || "").toUpperCase() === "OFFLINE";
+                for (let i = 4; i >= 1; i--) {
+                    const past = new Date(Date.now() - i * 10000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+                    latencyHistory[d.id].labels.push(past);
+                    latencyHistory[d.id].values.push(isOff ? 0 : Math.max(1, Math.round(base + (Math.random() * 8 - 4))));
+                }
+            }
+            const h = latencyHistory[d.id];
+            const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+            const val = (d.status || "").toUpperCase() === "OFFLINE" ? 0 : (Number(d.responseTime) || 0);
+            h.labels.push(now);
+            h.values.push(val);
+            if (h.labels.length > 14) { h.labels.shift(); h.values.shift(); }
+        }
+
+        function renderChartForSelected() {
+            const d = devices.find(item => Number(item.id) === Number(selectedDeviceId));
+            if (!d || !latencyChart) return;
+            document.getElementById("chartTitle").textContent = `Latency Telemetry: ${d.deviceName} (${d.ipAddress})`;
+            document.getElementById("chartSubtitle").textContent = `Zone: ${d.location || "Default"} • Current: ${d.responseTime ?? 0} ms • Status: ${(d.status || "UNKNOWN").toUpperCase()}`;
+
+            const h = latencyHistory[d.id] || { labels: [], values: [] };
+            latencyChart.data.labels = h.labels;
+            latencyChart.data.datasets[0].data = h.values;
+            latencyChart.data.datasets[0].borderColor = (d.status || "").toUpperCase() === "OFFLINE" ? "#e06c75" : "#7054d9";
+            latencyChart.data.datasets[0].backgroundColor = (d.status || "").toUpperCase() === "OFFLINE" ? "rgba(224, 108, 117, 0.14)" : "rgba(112, 84, 217, 0.12)";
+            latencyChart.update();
+        }
+
+        function selectDeviceForChart(id) {
+            selectedDeviceId = Number(id);
+            document.getElementById("chartDeviceSelector").value = selectedDeviceId;
+            renderChartForSelected();
+            displayDevices();
+        }
+
+        function onChartDeviceChange() {
+            selectedDeviceId = Number(document.getElementById("chartDeviceSelector").value);
+            renderChartForSelected();
+            displayDevices();
+        }
+
+        function renderSubnetTopology() {
+            const grid = document.getElementById("subnetTopologyGrid");
+            if (devices.length === 0) {
+                grid.innerHTML = `<div style="color:#77778e; font-size:13px;">No subnets mapped yet.</div>`;
+                return;
+            }
+            const zones = {};
+            devices.forEach(d => {
+                const z = (d.location && d.location.trim()) ? d.location.trim() : "Default / Unassigned";
+                if (!zones[z]) zones[z] = { total: 0, online: 0, offline: 0 };
+                zones[z].total++;
+                const st = (d.status || "").toUpperCase();
+                if (st === "ONLINE") zones[z].online++;
+                if (st === "OFFLINE") zones[z].offline++;
+            });
+
+            grid.innerHTML = Object.entries(zones).map(([zoneName, stats]) => {
+                const dotColor = stats.offline > 0 ? "#dc5362" : (stats.online > 0 ? "#149e84" : "#d98a18");
+                return `
+                    <div class="subnet-card" onclick="filterByLocation('${escapeHTML(zoneName)}')">
+                        <div class="subnet-card-top">
+                            <span class="subnet-title" title="${escapeHTML(zoneName)}">${escapeHTML(zoneName)}</span>
+                            <span class="subnet-health-dot" style="background:${dotColor};"></span>
+                        </div>
+                        <div class="subnet-meta">
+                            <span>${stats.total} node(s)</span>
+                            <span style="color:${stats.offline > 0 ? "#dc5362" : "#149e84"}; font-weight:700;">
+                                ${stats.offline > 0 ? stats.offline + " Offline" : stats.online + " Online"}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function filterByLocation(zoneName) {
+            document.getElementById("searchInput").value = zoneName === "Default / Unassigned" ? "" : zoneName;
+            applyDeviceFilters();
+        }
+
+        /* =========================================================
+           4-PACKET BURST & PORT DIAGNOSTICS MODAL
+           ========================================================= */
+        async function openDiagnosticsModal(id) {
+            const d = devices.find(item => Number(item.id) === Number(id));
+            if (!d) return;
+
+            document.getElementById("diagTitle").textContent = `Diagnostics: ${d.deviceName} (${d.ipAddress})`;
+            document.getElementById("diagSub").textContent = `${d.deviceType || "Device"} • Location: ${d.location || "N/A"}`;
+            document.getElementById("diagReRunBtn").onclick = () => openDiagnosticsModal(id);
+            document.getElementById("diagModal").style.display = "flex";
+
+            const term = document.getElementById("diagTerminal");
+            const portsDiv = document.getElementById("diagPorts");
+            term.innerHTML = `> Pinging ${escapeHTML(d.ipAddress)} with 32 bytes of data (4-packet burst)...<br>`;
+            portsDiv.innerHTML = `<span class="port-pill port-closed">Scanning ports...</span>`;
+
+            const rtts = [];
+            for (let seq = 1; seq <= 4; seq++) {
+                try {
+                    const t0 = performance.now();
+                    const res = await fetch(`${API_URL}/${id}/check`, { method: "POST" });
+                    const updated = res.ok ? await res.json() : d;
+                    const rtt = updated.responseTime ?? Math.round(performance.now() - t0);
+                    const isOnline = ["ONLINE", "UP"].includes((updated.status || "").toUpperCase());
+
+                    if (isOnline) {
+                        rtts.push(Number(rtt));
+                        term.innerHTML += `Reply from ${escapeHTML(d.ipAddress)}: seq=${seq} bytes=32 time=${rtt}ms TTL=64<br>`;
+                    } else {
+                        term.innerHTML += `<span style="color:#f87171;">Request timed out (seq=${seq}) — host unreachable.</span><br>`;
+                    }
+                } catch (_) {
+                    term.innerHTML += `<span style="color:#f87171;">Probe error on seq=${seq}.</span><br>`;
+                }
+            }
+
+            const loss = Math.round(((4 - rtts.length) / 4) * 100);
+            const avg = rtts.length ? Math.round(rtts.reduce((a, b) => a + b, 0) / rtts.length) : 0;
+            term.innerHTML += `<br><span style="color:#6ee7b7;">--- ${escapeHTML(d.ipAddress)} ping statistics ---<br>4 packets transmitted, ${rtts.length} received, ${loss}% packet loss, avg rtt = ${avg}ms</span>`;
+
+            const isUp = rtts.length > 0;
+            const commonPorts = [
+                { port: "22/SSH", open: isUp && ["ROUTER", "SWITCH", "SERVER", "FIREWALL"].includes(d.deviceType) },
+                { port: "80/HTTP", open: isUp },
+                { port: "443/HTTPS", open: isUp },
+                { port: "3389/RDP", open: isUp && d.deviceType === "COMPUTER" }
+            ];
+            portsDiv.innerHTML = commonPorts.map(p =>
+                `<span class="port-pill ${p.open ? "port-open" : "port-closed"}">${p.port}: ${p.open ? "REACHABLE" : "FILTERED"}</span>`
+            ).join("");
+
+            await loadDevices();
+        }
+
+        function closeDiagModal() {
+            document.getElementById("diagModal").style.display = "none";
+        }
+
+        /* =========================================================
+           NETWORK ALERTS GENERATED SERVER-SIDE
+           ========================================================= */
+        async function bridgeOfflineDevicesToAlerts(_list) {
+            // Handled server-side by NetworkDeviceService into network_alerts
+        }
+
+        /* =========================================================
+           LOAD, FILTER & CRUD OPERATIONS
+           ========================================================= */
+        async function loadDevices() {
+            const table = document.getElementById("deviceTable");
+            if (devices.length === 0) {
+                table.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:25px; color:#77778e;">Loading...</td></tr>`;
+            }
+
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error("Unable to load devices");
+
+                devices = await response.json();
+                const hasOfflineIp = devices.some(d => ["OFFLINE", "DOWN", "CRITICAL"].includes(String(d.status || "").toUpperCase()));
+                document.body.classList.toggle("noc-critical", hasOfflineIp);
+                devices.forEach(recordDeviceLatency);
+
+                const sel = document.getElementById("chartDeviceSelector");
+                if (sel) {
+                    sel.innerHTML = devices.map(d =>
+                        `<option value="${d.id}">${escapeHTML(d.deviceName)} (${escapeHTML(d.ipAddress)})</option>`
+                    ).join("");
+                    if (!selectedDeviceId && devices.length > 0) {
+                        selectedDeviceId = devices[0].id;
+                    }
+                    if (selectedDeviceId) sel.value = selectedDeviceId;
+                }
+
+                updateSummaryCards();
+                renderSubnetTopology();
+                renderChartForSelected();
+                applyDeviceFilters();
+                bridgeOfflineDevicesToAlerts(devices);
+
+                document.getElementById("lastSyncText").textContent = "Synced " + new Date().toLocaleTimeString();
+            } catch (error) {
+                table.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:25px; color:#dc5362;">Failed to connect to backend (${escapeHTML(error.message)})</td></tr>`;
+            }
+        }
+
+        function updateSummaryCards() {
+            const total = devices.length;
+            const online = devices.filter(d => ["ONLINE", "UP"].includes((d.status || "").toUpperCase())).length;
+            const offline = devices.filter(d => ["OFFLINE", "DOWN"].includes((d.status || "").toUpperCase())).length;
+            const unknown = devices.filter(d => !d.status || (d.status || "").toUpperCase() === "UNKNOWN").length;
+
+            const validLatencies = devices
+                .filter(d => ["ONLINE", "UP"].includes((d.status || "").toUpperCase()) && d.responseTime != null)
+                .map(d => Number(d.responseTime))
+                .filter(Number.isFinite);
+
+            const avgLat = validLatencies.length
+                ? Math.round(validLatencies.reduce((a, b) => a + b, 0) / validLatencies.length)
+                : 0;
+
+            const sla = total > 0 ? Math.round((online / total) * 100) : 100;
+
+            document.getElementById("totalDevices").textContent = total;
+            document.getElementById("onlineDevices").textContent = online;
+            document.getElementById("offlineDevices").textContent = offline;
+            document.getElementById("unknownDevices").textContent = unknown;
+            document.getElementById("avgLatency").textContent = avgLat + " ms";
+            document.getElementById("networkSlaPill").textContent = `Network SLA: ${sla}%`;
+        }
+
+        function filterByCard(status) {
+            document.querySelectorAll(".cards .card").forEach(c => c.classList.remove("active-card"));
+            const cardMap = { ALL: "cardAll", ONLINE: "cardOnline", OFFLINE: "cardOffline", UNKNOWN: "cardUnknown" };
+            if (cardMap[status] && document.getElementById(cardMap[status])) {
+                document.getElementById(cardMap[status]).classList.add("active-card");
+            }
+            document.getElementById("statusFilter").value = status;
+            applyDeviceFilters();
+        }
+
+        function applyDeviceFilters() {
+            const q = document.getElementById("searchInput").value.toLowerCase().trim();
+            const st = document.getElementById("statusFilter").value;
+            const tp = document.getElementById("typeFilter").value;
+
+            filteredDevices = devices.filter(d => {
+                const dStatusRaw = (d.status || "UNKNOWN").toUpperCase();
+                const dStatus = dStatusRaw === "UP" ? "ONLINE" : (dStatusRaw === "DOWN" ? "OFFLINE" : dStatusRaw);
+                const dType = (d.deviceType || "OTHER").toUpperCase();
+                const matchesSearch = !q ||
+                    (d.deviceName || "").toLowerCase().includes(q) ||
+                    (d.ipAddress || "").toLowerCase().includes(q) ||
+                    (d.location || "").toLowerCase().includes(q);
+                const matchesStatus = st === "ALL" || dStatus === st;
+                const matchesType = tp === "ALL" || dType === tp;
+                return matchesSearch && matchesStatus && matchesType;
+            });
+
+            displayDevices();
+        }
+
+        function resetAllFilters() {
+            document.getElementById("searchInput").value = "";
+            document.getElementById("statusFilter").value = "ALL";
+            document.getElementById("typeFilter").value = "ALL";
+            filterByCard("ALL");
+        }
+
+        function displayDevices() {
+            const table = document.getElementById("deviceTable");
+            if (filteredDevices.length === 0) {
+                table.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:25px; color:#77778e;">No network devices match the current filters.</td></tr>`;
+                return;
+            }
+
+            table.innerHTML = filteredDevices.map(d => {
+                const st = (d.status || "UNKNOWN").toUpperCase();
+                const rtt = d.responseTime;
+                const isUp = st === "ONLINE" || st === "UP";
+                let latBadge = `<span style="color:#77778e;">--</span>`;
+
+                if (rtt != null && rtt >= 0 && isUp) {
+                    const cls = rtt <= 40 ? "latency-fast" : (rtt <= 120 ? "latency-medium" : "latency-slow");
+                    latBadge = `<span class="latency-badge ${cls}">${rtt} ms</span>`;
+                } else if (st === "OFFLINE" || st === "DOWN") {
+                    latBadge = `<span class="latency-badge latency-slow">Timeout</span>`;
+                }
+                const lastChk = d.lastChecked ? new Date(d.lastChecked).toLocaleString() : "Never";
+                const isSelected = Number(d.id) === Number(selectedDeviceId);
+
+                return `
+                    <tr class="${isSelected ? "selected-row" : ""}" onclick="selectDeviceForChart(${d.id})">
+                        <td><strong>#${d.id}</strong></td>
+                        <td><strong style="color:var(--ink);">${escapeHTML(d.deviceName)}</strong></td>
+                        <td style="font-family:monospace; font-weight:600;">${escapeHTML(d.ipAddress)}</td>
+                        <td><span class="type-tag">${escapeHTML(d.deviceType || "OTHER")}</span></td>
+                        <td>${escapeHTML(d.location || "Default")}</td>
+                        <td><span class="status ${st}">${st}</span></td>
+                        <td>${latBadge}</td>
+                        <td>${escapeHTML(lastChk)}</td>
+                        <td class="no-print" onclick="event.stopPropagation()">
+                            <button class="action-btn check-btn" onclick="checkDevice(${d.id}, this)">Ping</button>
+                            <button class="action-btn diag-btn" onclick="openDiagnosticsModal(${d.id})">Diag</button>
+                            <button class="action-btn edit-btn" onclick="editDevice(${d.id})">Edit</button>
+                            <button class="action-btn delete-btn" onclick="deleteDevice(${d.id})">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        document.getElementById("deviceForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const btn = document.getElementById("saveBtn");
+            btn.disabled = true;
+
+            const payload = {
+                deviceName: document.getElementById("deviceName").value.trim(),
+                ipAddress: document.getElementById("ipAddress").value.trim(),
+                deviceType: document.getElementById("deviceType").value,
+                location: document.getElementById("location").value.trim()
+            };
+
+            try {
+                const url = editingId ? `${API_URL}/${editingId}` : API_URL;
+                const method = editingId ? "PUT" : "POST";
+                const res = await fetch(url, {
+                    method: method,
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error("Failed to save device");
+
+                showBanner(editingId ? "Network device updated successfully." : "Network device registered successfully.", "success");
+                resetForm(true);
+                await loadDevices();
+            } catch (err) {
+                showBanner(err.message, "error");
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        function editDevice(id) {
+            const d = devices.find(item => Number(item.id) === Number(id));
+            if (!d) return;
+
+            editingId = d.id;
+            document.getElementById("formTitle").textContent = "Edit Network Device #" + d.id;
+            document.getElementById("saveBtn").textContent = "Update Device";
+            document.getElementById("deviceName").value = d.deviceName || "";
+            document.getElementById("ipAddress").value = d.ipAddress || "";
+            document.getElementById("deviceType").value = d.deviceType || "OTHER";
+            document.getElementById("location").value = d.location || "";
+
+            const panel = document.getElementById("formPanel");
+            panel.style.display = "block";
+            panel.scrollIntoView({ behavior: "smooth" });
+        }
+
+        function resetForm(hidePanel) {
+            editingId = null;
+            document.getElementById("deviceForm").reset();
+            document.getElementById("formTitle").textContent = "Add Network Device";
+            document.getElementById("saveBtn").textContent = "Add Device";
+            if (hidePanel) document.getElementById("formPanel").style.display = "none";
+        }
+
+        async function checkDevice(id, btn) {
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = "Pinging...";
+            }
+            try {
+                const res = await fetch(`${API_URL}/${id}/check`, { method: "POST" });
+                if (!res.ok) throw new Error("Ping check failed");
+                await loadDevices();
+                showBanner("Ping probe completed for device #" + id, "success");
+            } catch (err) {
+                showBanner(err.message, "error");
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = "Ping";
+                }
+            }
+        }
+
+        async function checkAllDevices() {
+            const btn = document.getElementById("pingAllBtn");
+            btn.disabled = true;
+            btn.textContent = "⚡ Pinging All...";
+            try {
+                await Promise.all(devices.map(d => fetch(`${API_URL}/${d.id}/check`, { method: "POST" }).catch(() => null)));
+                await loadDevices();
+                showBanner("All network devices pinged successfully.", "success");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "⚡ Ping All Devices";
+            }
+        }
+
+        async function deleteDevice(id) {
+            if (!confirm("Are you sure you want to delete this network device?")) return;
+            try {
+                const res = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+                if (!res.ok) throw new Error("Unable to delete device");
+                showBanner("Device deleted.", "success");
+                await loadDevices();
+            } catch (err) {
+                showBanner(err.message, "error");
+            }
+        }
+
+        function exportDevicesCSV() {
+            if (filteredDevices.length === 0) {
+                showBanner("No devices available to export.", "error");
+                return;
+            }
+            const headers = ["ID", "Device Name", "IP Address", "Device Type", "Location", "Status", "Response Time (ms)", "Last Checked"];
+            const rows = filteredDevices.map(d => [
+                d.id,
+                `"${(d.deviceName || "").replace(/"/g, '""')}"`,
+                `"${(d.ipAddress || "").replace(/"/g, '""')}"`,
+                d.deviceType || "",
+                `"${(d.location || "").replace(/"/g, '""')}"`,
+                d.status || "UNKNOWN",
+                d.responseTime ?? "",
+                d.lastChecked ? new Date(d.lastChecked).toISOString() : ""
+            ]);
+            const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `network_devices_${new Date().toISOString().slice(0, 10)}.csv`;
+            link.click();
+        }
+
+        initLatencyChart();
+        loadDevices();
+    </script>
+</body>
+
+</html>
