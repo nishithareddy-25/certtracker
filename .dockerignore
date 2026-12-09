@@ -1,0 +1,49 @@
+# CertTracker .dockerignore — keep build context small and secrets out
+
+# Build output
+target/
+*.jar
+*.class
+
+# Git
+.git/
+.gitignore
+
+# Secrets & env
+.env
+.env.*
+*.key
+*.pem
+id_*
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+.factorypath
+.springBeans
+.sts4-cache
+.apt_generated
+
+# Maven wrapper jar (kept in repo, but not needed in context)
+.mvn/wrapper/maven-wrapper.jar
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+hs_err_pid*.log
+
+# Deploy templates (not needed in image build)
+deploy/
+
+# READMEs at root
+README.md
+*.md
