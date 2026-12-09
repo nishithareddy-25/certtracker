@@ -1,0 +1,107 @@
+name: CI / Deploy CertTracker
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  MAVEN_OPTS: -Dhttp.keepAlive=false -Dmaven.wagon.http.pool=false
+
+jobs:
+  build-and-test:
+    name: Build, Test & Package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Make Maven wrapper executable
+        run: chmod +x mvnw
+
+      - name: Cache Maven local repository
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - name: Build, test, and package with Maven
+        run: ./mvnw -B clean package
+
+      - name: Upload built artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: certtracker-jar
+          path: target/*.jar
+          retention-days: 7
+
+  deploy-to-vm:
+    name: Deploy to VM
+    needs: build-and-test
+    if: ${{ vars.ENABLE_VM_DEPLOY == 'true' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download built artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: certtracker-jar
+          path: target
+
+      - name: Install SSH client and prepare deploy key
+        env:
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$VM_SSH_KEY" > /tmp/vm_deploy_key
+          chmod 600 /tmp/vm_deploy_key
+          ssh-keyscan -H "${{ vars.VM_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Copy JAR and env template to VM
+        env:
+          VM_HOST: ${{ vars.VM_HOST }}
+          VM_USER: ${{ vars.VM_USER }}
+        run: |
+          scp -i /tmp/vm_deploy_key -o StrictHostKeyChecking=accept-new \
+            target/certtracker-0.0.1-SNAPSHOT.jar \
+            "${VM_USER}@${VM_HOST}:/tmp/certtracker-0.0.1-SNAPSHOT.jar"
+          scp -i /tmp/vm_deploy_key -o StrictHostKeyChecking=accept-new \
+            deploy/env.example \
+            "${VM_USER}@${VM_HOST}:/tmp/env.example"
+
+      - name: Install JAR and restart service on VM
+        env:
+          VM_HOST: ${{ vars.VM_HOST }}
+          VM_USER: ${{ vars.VM_USER }}
+        run: |
+          ssh -i /tmp/vm_deploy_key -o StrictHostKeyChecking=accept-new \
+            "${VM_USER}@${VM_HOST}" <<'EOF'
+            set -e
+            sudo mv /tmp/certtracker-0.0.1-SNAPSHOT.jar /opt/certtracker/certtracker-0.0.1-SNAPSHOT.jar
+            sudo chown certtracker:certtracker /opt/certtracker/certtracker-0.0.1-SNAPSHOT.jar
+            # NOTE: /opt/certtracker/.env must be created manually on the VM
+            # with real secrets (never copied by CI). Copy env.example as a
+            # reference only if no .env exists yet.
+            if [ ! -f /opt/certtracker/.env ]; then
+              sudo cp /tmp/env.example /opt/certtracker/.env
+              sudo chown certtracker:certtracker /opt/certtracker/.env
+              sudo chmod 600 /opt/certtracker/.env
+              echo "WARNING: /opt/certtracker/.env created from env.example — fill in real secrets before starting."
+            fi
+            sudo systemctl daemon-reload
+            sudo systemctl restart certtracker
+            sudo systemctl status certtracker --no-pager
+          EOF

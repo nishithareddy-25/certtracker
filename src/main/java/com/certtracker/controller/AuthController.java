@@ -31,10 +31,20 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
-@CrossOrigin(origins = "*")
+@CrossOrigin(
+        origins = {
+            "http://localhost:8080",
+            "http://127.0.0.1:8080",
+            "http://localhost:5500",
+            "http://127.0.0.1:5500",
+            "http://localhost:5501",
+            "http://127.0.0.1:5501"
+        },
+        allowCredentials = "true"
+)
 public class AuthController {
 
-    private static final String UNIVERSAL_EMAIL_REGEX = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
+    private static final String UNIVERSAL_EMAIL_REGEX = "^[A-Za-z0-9+._\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}$";
     private static final int OTP_EXPIRY_MINUTES = 10;
     private static final int MAX_OTP_ATTEMPTS = 5;
 
@@ -98,13 +108,13 @@ public class AuthController {
         if (auth == null) {
             return false;
         }
-        return auth.getAuthorities().stream().anyMatch(a ->
-                "ROLE_ADMIN".equals(a.getAuthority())
-                        || "ROLE_IT_ADMIN".equals(a.getAuthority())
-                        || "ROLE_IT_HEAD".equals(a.getAuthority()));
+        return auth.getAuthorities().stream().anyMatch(a
+                -> "ROLE_ADMIN".equals(a.getAuthority())
+                || "ROLE_IT_ADMIN".equals(a.getAuthority())
+                || "ROLE_IT_HEAD".equals(a.getAuthority()));
     }
 
-    // REGISTER (prevents privilege escalation; never assigns ADMIN on public signup)
+    // Register (prevents privilege escalation; never assigns ADMIN on public signup)
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody Map<String, String> data) {
         String name = data.get("name");
@@ -143,7 +153,7 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(res);
     }
 
-    // LOGIN (registered accounts only; never auto-creates users)
+    // Login (registered accounts only; never auto-creates users)
     @PostMapping("/login")
     public ResponseEntity<?> login(
             @RequestBody Map<String, String> data,
@@ -190,7 +200,7 @@ public class AuthController {
         return ResponseEntity.ok(res);
     }
 
-    // LOGOUT
+    // Logout
     @PostMapping("/logout")
     public ResponseEntity<?> logout(HttpServletRequest request) {
         String header = request.getHeader("Authorization");
@@ -205,7 +215,7 @@ public class AuthController {
         return ResponseEntity.ok(msg("Signed out successfully."));
     }
 
-    // STEP 1: REQUEST BACKEND OTP FOR PASSWORD RESET (registered users only)
+    // Step 1: Request backend OTP for password reset (registered users only)
     @Transactional
     @PostMapping("/forgot-password")
     public ResponseEntity<?> requestPasswordResetOtp(@RequestBody Map<String, String> data) {
@@ -221,7 +231,6 @@ public class AuthController {
                     .body(msg("No registered account found for this email."));
         }
 
-        // Invalidate any prior unused OTPs for this user
         List<PasswordResetOtp> activeOtps = otpRepository.findAllByEmailAndUsedFalse(email);
         for (PasswordResetOtp existing : activeOtps) {
             existing.setUsed(true);
@@ -230,7 +239,6 @@ public class AuthController {
             otpRepository.saveAll(activeOtps);
         }
 
-        // Generate cryptographically secure 6-digit OTP
         String otp = String.format("%06d", secureRandom.nextInt(1_000_000));
 
         PasswordResetOtp record = new PasswordResetOtp();
@@ -246,11 +254,13 @@ public class AuthController {
                     email,
                     "Unified Monitoring System - Password Reset Verification Code",
                     "Hello " + (user.getName() != null ? user.getName() : "User") + ",\n\n"
-                            + "Your 6-digit password reset verification code is: " + otp + "\n\n"
-                            + "This code expires in " + OTP_EXPIRY_MINUTES + " minutes and can only be used once.\n"
-                            + "If you did not request a password reset, please ignore this email."
+                    + "Your 6-digit password reset verification code is: " + otp + "\n\n"
+                    + "This code expires in " + OTP_EXPIRY_MINUTES + " minutes and can only be used once.\n"
+                    + "If you did not request a password reset, please ignore this email."
             );
         } catch (Exception e) {
+            System.out.println("FORGOT PASSWORD EMAIL ERROR for " + email + ":");
+            e.printStackTrace();
             record.setUsed(true);
             otpRepository.save(record);
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
@@ -263,7 +273,7 @@ public class AuthController {
         ));
     }
 
-    // STEP 2: VERIFY BACKEND OTP & UPDATE PASSWORD (single-use, attempt-limited, never creates accounts)
+    // Step 2: Verify backend OTP and update password (single-use, attempt-limited)
     @Transactional
     @PostMapping({"/reset-password", "/reset-local-password"})
     public ResponseEntity<?> resetPasswordWithOtp(@RequestBody Map<String, String> data) {
@@ -322,7 +332,6 @@ public class AuthController {
                     .body(msg("Invalid verification code."));
         }
 
-        // Valid OTP: mark all unused OTPs for this email used, update password, revoke active tokens
         List<PasswordResetOtp> activeOtps = otpRepository.findAllByEmailAndUsedFalse(email);
         for (PasswordResetOtp item : activeOtps) {
             item.setUsed(true);
@@ -336,7 +345,7 @@ public class AuthController {
         return ResponseEntity.ok(msg("Password reset successful. You can now sign in with your new password."));
     }
 
-    // GET PROFILE (authenticated user only; returns 404 if not found)
+    // Get profile (authenticated user only)
     @GetMapping("/profile")
     public ResponseEntity<?> getProfile(
             @RequestParam(required = false) String email,
@@ -369,7 +378,7 @@ public class AuthController {
         return ResponseEntity.ok(res);
     }
 
-    // UPDATE PROFILE (authenticated owner/admin only; never creates users)
+    // Update profile (authenticated owner/admin only)
     @PutMapping("/profile")
     public ResponseEntity<?> updateProfile(
             @RequestBody Map<String, String> data,
@@ -407,7 +416,7 @@ public class AuthController {
         return ResponseEntity.ok(res);
     }
 
-    // CHANGE PASSWORD (authenticated owner only)
+    // Change password (authenticated owner only)
     @PostMapping("/change-password")
     public ResponseEntity<?> changePassword(
             @RequestBody Map<String, String> data,

@@ -481,6 +481,25 @@ public class CertificateController {
             Certificate savedCertificate
                     = repository.save(certificate);
 
+            // CREATE CERTIFICATE ALERT ON UPLOAD
+            try {
+                CertificateAlert uploadAlert = new CertificateAlert();
+                uploadAlert.setCertificateId(savedCertificate.getId());
+                uploadAlert.setCertificateName(savedCertificate.getCertificateName());
+                uploadAlert.setAlertLevel("INFO");
+                uploadAlert.setStatus("OPEN");
+                uploadAlert.setAcknowledged(false);
+                uploadAlert.setCreatedAt(LocalDateTime.now());
+                uploadAlert.setMessage(
+                        "Certificate uploaded: " + savedCertificate.getCertificateName()
+                        + " (Expiry: " + savedCertificate.getExpiryDate()
+                        + ", Status: " + savedCertificate.getVerificationStatus() + ")"
+                );
+                alertRepository.save(uploadAlert);
+            } catch (Exception ignoredAlertEx) {
+                // Keep certificate upload successful even if alert save encounters an issue
+            }
+
             Map<String, Object> result = new LinkedHashMap<>();
 
             result.put(

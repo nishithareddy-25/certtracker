@@ -1,359 +1,66 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Control Board | Unified Monitoring System</title>
+    <title>CertTracker — Unified Certificate Expiry Monitoring</title>
+    <meta name="description" content="CertTracker is a unified certificate expiry monitoring platform. Track SSL/TLS certificate lifecycles, receive expiry alerts, and manage renewals across your infrastructure.">
+    <meta name="keywords" content="certificate monitoring, SSL expiry, certificate lifecycle, expiry alerts, cert tracker">
+    <meta property="og:title" content="CertTracker — Unified Certificate Expiry Monitoring">
+    <meta property="og:description" content="Track SSL/TLS certificate lifecycles, receive expiry alerts, and manage renewals across your infrastructure.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://your-production-domain.com/">
     <link rel="icon" href="data:,">
-
     <style>
-        :root {
-            --white: #ffffff;
-            --purple: #7138d8;
-            --purple-vivid: #8b5cf6;
-            --purple-soft: #ede9fe;
-            --purple-tint: #f3e8ff;
-            --text-dark: #1e1b4b;
-            --text-sub: #4c1d95;
-            --text-tag: #7c3aed;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Arial, sans-serif;
-        }
-
-        body {
-            min-height: 100vh;
-            background-color: var(--white);
-            background-image: radial-gradient(rgba(113, 56, 216, 0.14) 1px, transparent 1px);
-            background-size: 28px 28px;
-            color: var(--text-dark);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            position: relative;
-        }
-
-        /* Soft vignette so edges blend cleanly into pure white */
-        body::after {
-            content: "";
-            position: fixed;
-            inset: 0;
-            background: radial-gradient(circle at 50% 50%, transparent 42%, rgba(255, 255, 255, 0.92) 100%);
-            pointer-events: none;
-            z-index: 1;
-        }
-
-        /* Very soft, slow-moving violet mist */
-        .ambient-mist {
-            position: absolute;
-            width: 540px;
-            height: 540px;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(139, 92, 246, 0.13) 0%, rgba(243, 232, 255, 0.05) 55%, transparent 75%);
-            pointer-events: none;
-            z-index: 1;
-            animation: slowMist 10s ease-in-out infinite alternate;
-        }
-
-        @keyframes slowMist {
-            0% {
-                transform: scale(0.92) translateY(6px);
-                opacity: 0.72;
-            }
-
-            100% {
-                transform: scale(1.08) translateY(-10px);
-                opacity: 1;
-            }
-        }
-
-        .splash-wrap {
-            position: relative;
-            z-index: 2;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-            padding: 40px 28px;
-            border-radius: 32px;
-            background: rgba(255, 255, 255, 0.72);
-            backdrop-filter: blur(6px);
-            box-shadow: 0 20px 60px rgba(76, 29, 149, 0.06);
-        }
-
-        /* Step 1: Larger U Logo appears first, very slowly */
-        .logo-stage {
-            position: relative;
-            width: 152px;
-            height: 152px;
-            display: grid;
-            place-items: center;
-            margin-bottom: 28px;
-            opacity: 0;
-            animation:
-                logoAppear 2.1s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards,
-                slowFloat 7s ease-in-out 2.3s infinite;
-        }
-
-        @keyframes logoAppear {
-            0% {
-                opacity: 0;
-                transform: scale(0.84) translateY(14px);
-            }
-
-            100% {
-                opacity: 1;
-                transform: scale(1) translateY(0);
-            }
-        }
-
-        @keyframes slowFloat {
-
-            0%,
-            100% {
-                transform: translateY(0px);
-            }
-
-            50% {
-                transform: translateY(-7px);
-            }
-        }
-
-        .outer-halo {
-            position: absolute;
-            inset: 4px;
-            border-radius: 44px;
-            border: 1.5px solid rgba(113, 56, 216, 0.2);
-            animation: slowHalo 7.5s ease-in-out infinite;
-        }
-
-        @keyframes slowHalo {
-
-            0%,
-            100% {
-                transform: scale(0.98);
-                opacity: 0.45;
-            }
-
-            50% {
-                transform: scale(1.08);
-                opacity: 0.9;
-            }
-        }
-
-        .orbit-track {
-            position: absolute;
-            inset: -4px;
-            border-radius: 50%;
-            animation: slowOrbit 16s linear infinite;
-            pointer-events: none;
-        }
-
-        .orbit-dot {
-            position: absolute;
-            top: 4px;
-            left: 50%;
-            width: 9px;
-            height: 9px;
-            margin-left: -4.5px;
-            border-radius: 50%;
-            background: var(--purple-vivid);
-            box-shadow: 0 0 12px rgba(139, 92, 246, 0.55);
-        }
-
-        @keyframes slowOrbit {
-            from {
-                transform: rotate(0deg);
-            }
-
-            to {
-                transform: rotate(360deg);
-            }
-        }
-
-        .u-card {
-            width: 122px;
-            height: 122px;
-            border-radius: 34px;
-            background: linear-gradient(145deg, #8b5cf6 0%, #7138d8 52%, #4c1d95 100%);
-            box-shadow:
-                0 20px 44px rgba(113, 56, 216, 0.28),
-                0 6px 16px rgba(76, 29, 149, 0.14),
-                inset 0 1.5px 1px rgba(255, 255, 255, 0.38);
-            display: grid;
-            place-items: center;
-            position: relative;
-            overflow: hidden;
-        }
-
-        /* Subtle top-left sheen inside U card */
-        .u-card::before {
-            content: "";
-            position: absolute;
-            top: -35%;
-            left: -25%;
-            width: 110%;
-            height: 75%;
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent);
-            transform: rotate(-14deg);
-            pointer-events: none;
-        }
-
-        .u-glyph {
-            font-size: 68px;
-            font-weight: 850;
-            letter-spacing: -2px;
-            color: var(--white);
-            line-height: 1;
-            transform: translateY(-1px);
-            text-shadow: 0 4px 14px rgba(30, 11, 75, 0.35);
-            user-select: none;
-            position: relative;
-            z-index: 1;
-        }
-
-        /* Step 2: Control Board appears slowly after logo */
-        .brand-name {
-            font-size: 27px;
-            font-weight: 700;
-            color: var(--text-dark);
-            letter-spacing: -0.2px;
-            margin-bottom: 10px;
-            opacity: 0;
-            animation: textSlowReveal 1.8s cubic-bezier(0.22, 1, 0.36, 1) 1.55s forwards;
-        }
-
-        /* Subtle purple divider accent between titles */
-        .accent-rule {
-            width: 34px;
-            height: 3px;
-            border-radius: 999px;
-            background: linear-gradient(90deg, var(--purple-vivid), var(--purple));
-            margin-bottom: 12px;
-            opacity: 0;
-            animation: textSlowReveal 1.6s cubic-bezier(0.22, 1, 0.36, 1) 2.15s forwards;
-        }
-
-        /* Step 3: Larger Unified Monitoring System appears slowly */
-        .brand-sub {
-            font-size: 24px;
-            font-weight: 800;
-            color: var(--text-sub);
-            letter-spacing: -0.2px;
-            margin-bottom: 12px;
-            opacity: 0;
-            animation: textSlowReveal 2s cubic-bezier(0.22, 1, 0.36, 1) 2.75s forwards;
-        }
-
-        /* Step 4: Subtle telemetry caption */
-        .brand-tag {
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 1.6px;
-            text-transform: uppercase;
-            color: var(--text-tag);
-            background: var(--purple-tint);
-            border: 1px solid var(--purple-soft);
-            padding: 5px 12px;
-            border-radius: 999px;
-            margin-bottom: 28px;
-            opacity: 0;
-            animation: textSlowReveal 1.8s cubic-bezier(0.22, 1, 0.36, 1) 3.4s forwards;
-        }
-
-        @keyframes textSlowReveal {
-            0% {
-                opacity: 0;
-                transform: translateY(12px);
-            }
-
-            100% {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        /* Slow motion progress bar */
-        .slow-bar {
-            width: 170px;
-            height: 3px;
-            border-radius: 999px;
-            background: var(--purple-tint);
-            overflow: hidden;
-            opacity: 0;
-            animation: barFadeIn 1.4s ease 4s forwards;
-        }
-
-        @keyframes barFadeIn {
-            0% {
-                opacity: 0;
-            }
-
-            100% {
-                opacity: 1;
-            }
-        }
-
-        .slow-bar-fill {
-            width: 40%;
-            height: 100%;
-            border-radius: 999px;
-            background: linear-gradient(90deg, var(--purple), var(--purple-vivid));
-            animation: slowGlide 4s ease-in-out infinite;
-        }
-
-        @keyframes slowGlide {
-            0% {
-                transform: translateX(-110%);
-            }
-
-            50% {
-                transform: translateX(190%);
-            }
-
-            100% {
-                transform: translateX(-110%);
-            }
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+        body { min-height: 100vh; background: linear-gradient(180deg, #f3ebff 0%, #ffffff 100%); color: #1e1035; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
+        .wrap { max-width: 800px; text-align: center; padding: 40px 28px; border-radius: 24px; background: #ffffff; border: 1px solid #e2d4fa; box-shadow: 0 24px 60px rgba(91, 33, 182, 0.08); }
+        .badge { display: inline-block; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: #5b21b6; background: #f3e8ff; border: 1px solid #d8b4fe; padding: 4px 14px; border-radius: 999px; margin-bottom: 16px; }
+        h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.4px; margin-bottom: 12px; color: #1e1035; }
+        p.lead { font-size: 1.05rem; line-height: 1.6; color: #5b467a; margin-bottom: 28px; }
+        .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 32px; text-align: left; }
+        .feature { padding: 18px 20px; border: 1px solid #e2d4fa; border-radius: 16px; background: #f8f5ff; }
+        .feature h3 { font-size: 0.95rem; font-weight: 800; color: #1e1035; margin-bottom: 6px; }
+        .feature p { font-size: 0.88rem; color: #5b467a; line-height: 1.5; }
+        .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 24px; }
+        .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border-radius: 12px; font-size: 0.95rem; font-weight: 700; text-decoration: none; border: none; cursor: pointer; transition: transform 0.15s ease, background 0.2s ease; }
+        .btn:active { transform: translateY(-1px); }
+        .btn-primary { background: linear-gradient(135deg, #7c3aed, #5b21b6); color: #ffffff; box-shadow: 0 8px 24px rgba(124, 58, 237, 0.28); }
+        .btn-primary:hover { filter: brightness(1.05); }
+        .btn-outline { background: #ffffff; color: #5b21b6; border: 1px solid #d8b4fe; }
+        .btn-outline:hover { background: #f3e8ff; }
+        .footer { font-size: 0.8rem; color: #7c6999; border-top: 1px solid #e2d4fa; padding-top: 20px; }
+        .footer a { color: #5b21b6; text-decoration: none; }
+        .footer a:hover { text-decoration: underline; }
     </style>
 </head>
-
 <body>
-    <div class="ambient-mist" aria-hidden="true"></div>
-
-    <main class="splash-wrap" aria-label="Control Board Splash Screen">
-        <div class="logo-stage">
-            <div class="outer-halo" aria-hidden="true"></div>
-            <div class="orbit-track" aria-hidden="true">
-                <span class="orbit-dot"></span>
+    <main class="wrap" aria-label="CertTracker public landing page">
+        <span class="badge">Certificate Monitoring</span>
+        <h1>CertTracker</h1>
+        <p class="lead">Unified monitoring for SSL/TLS certificate lifecycles. Track expiry dates, receive timely alerts, and coordinate renewals across your infrastructure—all from one place.</p>
+        <div class="features">
+            <div class="feature">
+                <h3>Expiry Tracking</h3>
+                <p>Monitor certificate expiration dates with day-count indicators and status badges (Valid, Warning, Urgent, Critical, Expired).</p>
             </div>
-            <div class="u-card" aria-hidden="true">
-                <span class="u-glyph">U</span>
+            <div class="feature">
+                <h3>Expiry Alerts</h3>
+                <p>Receive email notifications at 30, 15, 7, and 3 days before expiry, plus last-date alerts when a certificate reaches its final day.</p>
+            </div>
+            <div class="feature">
+                <h3>Alert Acknowledgment</h3>
+                <p>Acknowledge and track alert status through a protected dashboard, with escalation paths for unacknowledged items.</p>
             </div>
         </div>
-
-        <h1 class="brand-name">Control Board</h1>
-        <div class="accent-rule" aria-hidden="true"></div>
-        <p class="brand-sub">Unified Monitoring System</p>
-        <span class="brand-tag">Host &amp; Endpoint Telemetry</span>
-
-        <div class="slow-bar" aria-hidden="true">
-            <div class="slow-bar-fill"></div>
+        <div class="cta">
+            <a href="/login.html" class="btn btn-primary">Sign In to Dashboard</a>
+            <a href="#" class="btn btn-outline">Learn More</a>
+        </div>
+        <div class="footer">
+            &copy; 2026 CertTracker &bull; Unified Monitoring System &bull;
+            <a href="/login.html">Operator Sign-In</a>
         </div>
     </main>
-
-    <script>
-        // Wait for all slow step-by-step reveals to finish before redirecting
-        setTimeout(() => {
-            window.location.href = "login.html";
-        }, 5800);
-    </script>
 </body>
-
 </html>

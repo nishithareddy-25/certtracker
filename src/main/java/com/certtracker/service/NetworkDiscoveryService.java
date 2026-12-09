@@ -34,7 +34,7 @@ public class NetworkDiscoveryService {
 
     private volatile boolean scanning = false;
 
-    // Prathi 60 seconds ki Network/Subnet, Router, Server, mariyu Endpoints ni auto-discover chestundi
+    // Scans the network/subnet, gateway router, and local server every 60 seconds
     @Scheduled(fixedRate = 60000, initialDelay = 3000)
     public void scanNetworkAndAutoAdd() {
         if (scanning) {
@@ -59,7 +59,7 @@ public class NetworkDiscoveryService {
         String networkCidr = subnet + "0/24";                                // e.g., "192.168.0.0/24"
         String gatewayIp = subnet + "1";                                     // e.g., "192.168.0.1"
 
-        // Gateway ping latency measure chesi Network & Router ki update chestundi
+        // Measures gateway ping latency and updates the network and router entries
         long gatewayLatencyMs = measurePingMs(gatewayIp);
         long networkLatencyMs = gatewayLatencyMs > 0 ? gatewayLatencyMs : 1L;
         registerOrUpdateNetworkSubnet(networkCidr, gatewayIp, networkLatencyMs);
@@ -92,7 +92,7 @@ public class NetworkDiscoveryService {
                         } else if (ip.equals(localIp)) {
                             registerOrUpdateServerNode(ip, host);
                         } else {
-                            registerOrUpdateEndpoint(ip, host);
+                            updateExistingEndpointOnly(ip, host);
                         }
                     }
                 } catch (Exception ignored) {
@@ -150,7 +150,7 @@ public class NetworkDiscoveryService {
         return null;
     }
 
-    // 1A. Network / Subnet (e.g. 192.168.0.0/24) -> network_devices
+    // 1A. Network / Subnet (e.g., 192.168.0.0/24) -> network_devices
     private synchronized void registerOrUpdateNetworkSubnet(String networkCidr, String gatewayIp, long responseTimeMs) {
         List<NetworkDevice> existingDevices = networkDeviceRepository.findAll();
 
@@ -179,7 +179,7 @@ public class NetworkDiscoveryService {
         }
     }
 
-    // 1B. Router / Gateway (e.g. 192.168.0.1) -> network_devices
+    // 1B. Router / Gateway (e.g., 192.168.0.1) -> network_devices
     private synchronized void registerOrUpdateRouter(String ip, String host, long responseTimeMs) {
         List<NetworkDevice> existingRouters = networkDeviceRepository.findAll();
 
@@ -240,8 +240,8 @@ public class NetworkDiscoveryService {
         }
     }
 
-    // 3. Other LAN Devices / Endpoints -> endpoint_devices
-    private synchronized void registerOrUpdateEndpoint(String ip, String host) {
+    // 3. Updates only already-registered endpoints; does not create placeholder LAN-Device rows
+    private synchronized void updateExistingEndpointOnly(String ip, String host) {
         List<EndpointDevice> allDevices = endpointDeviceRepository.findAll();
 
         EndpointDevice existing = allDevices.stream()
@@ -250,30 +250,14 @@ public class NetworkDiscoveryService {
                 .findFirst()
                 .orElse(null);
 
-        if (existing == null) {
-            EndpointDevice newDev = new EndpointDevice();
-            String cleanName = host.equals(ip) ? "LAN-Device-" + ip.substring(ip.lastIndexOf('.') + 1) : host;
-
-            newDev.setEmployeeId(Long.parseLong(ip.substring(ip.lastIndexOf('.') + 1)));
-            newDev.setEmployeeName("Auto-Discovered");
-            newDev.setDeviceName(cleanName);
-            newDev.setHostname(host);
-            newDev.setIpAddress(ip);
-            newDev.setOperatingSystem("Network Host (Auto-Detected)");
-            newDev.setStatus("ONLINE");
-            newDev.setCpuUsage(0.0);
-            newDev.setMemoryUsage(0.0);
-            newDev.setDiskUsage(0.0);
-
-            endpointDeviceRepository.save(newDev);
-            System.out.println("[AUTO-DISCOVERY] Endpoint added to endpoint_devices: " + cleanName + " (" + ip + ")");
-        } else {
+        if (existing != null) {
             existing.setStatus("ONLINE");
+            existing.setLastChecked(LocalDateTime.now());
             endpointDeviceRepository.save(existing);
         }
     }
 
-    // 75 seconds varaku update rakapothe endpoints ni OFFLINE mark chestundi
+    // Marks endpoints OFFLINE if no update arrives within 75 seconds
     @Scheduled(fixedRate = 30000, initialDelay = 20000)
     public void markOfflineDevices() {
         LocalDateTime cutoff = LocalDateTime.now().minusSeconds(75);

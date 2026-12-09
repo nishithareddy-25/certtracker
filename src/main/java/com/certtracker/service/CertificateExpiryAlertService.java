@@ -5,18 +5,20 @@ import com.certtracker.entity.CertificateAlert;
 import com.certtracker.certtracker.repository.UniversalCertificateRepository;
 import com.certtracker.repository.CertificateAlertRepository;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.Duration;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-
 @Service
 public class CertificateExpiryAlertService {
 
@@ -30,9 +32,11 @@ public class CertificateExpiryAlertService {
     private EmailNotificationService emailService;
 
     @Autowired
+    private SmsNotificationService smsService;
+
+    @Autowired
     private AIService aiService;
 
-    // Generate AI analysis safely
     private String generateAIAnalysis(
             String alertLevel,
             String certificateName,
@@ -50,43 +54,136 @@ public class CertificateExpiryAlertService {
                     : "AI analysis unavailable.";
 
         } catch (Exception e) {
-            System.out.println(
-                    "AI ANALYSIS FAILED: " + e.getMessage()
-            );
-
+            System.out.println("AI ANALYSIS FAILED: " + e.getMessage());
             return "AI analysis unavailable. Please check manually.";
         }
     }
 
-    // Update old alerts that do not have AI analysis
+    private String formatPhone(String countryCode, String phone) {
+        if (phone == null || phone.isBlank()) {
+            return null;
+        }
+        String cleanPhone = phone.trim();
+        if (countryCode != null && !countryCode.isBlank()) {
+            String cleanCode = countryCode.trim();
+            return cleanPhone.startsWith("+") ? cleanPhone : cleanCode + cleanPhone;
+        }
+        return cleanPhone;
+    }
+
+    private List<String> collectRecipientEmails(Certificate cert, String... roles) {
+        Set<String> emails = new LinkedHashSet<>();
+        for (String role : roles) {
+            if ("USER".equals(role) && cert.getUserEmail() != null && !cert.getUserEmail().isBlank()) {
+                emails.add(cert.getUserEmail().trim());
+            } else if ("ADMIN".equals(role) && cert.getItAdminEmail() != null && !cert.getItAdminEmail().isBlank()) {
+                emails.add(cert.getItAdminEmail().trim());
+            } else if ("HEAD".equals(role) && cert.getItHeadEmail() != null && !cert.getItHeadEmail().isBlank()) {
+                emails.add(cert.getItHeadEmail().trim());
+            }
+        }
+        return new ArrayList<>(emails);
+    }
+
+    private List<String> collectRecipientPhones(Certificate cert, String... roles) {
+        Set<String> phones = new LinkedHashSet<>();
+        for (String role : roles) {
+            if ("USER".equals(role)) {
+                String p = formatPhone(cert.getUserCountryCode(), cert.getUserPhone());
+                if (p != null) {
+                    phones.add(p);
+                }
+            } else if ("ADMIN".equals(role)) {
+                String p = formatPhone(cert.getItAdminCountryCode(), cert.getItAdminPhone());
+                if (p != null) {
+                    phones.add(p);
+                }
+            } else if ("HEAD".equals(role)) {
+                String p = formatPhone(cert.getItHeadCountryCode(), cert.getItHeadPhone());
+                if (p != null) {
+                    phones.add(p);
+                }
+            }
+        }
+        return new ArrayList<>(phones);
+    }
+
+    private void dispatchEmailAndSms(
+            Certificate cert,
+            String subject,
+            String emailBody,
+            String smsMessage,
+            String... roles) {
+
+        List<String> emails = collectRecipientEmails(cert, roles);
+        for (String email : emails) {
+            try {
+                emailService.sendEmail(email, subject, emailBody);
+            } catch (Exception mailEx) {
+                System.out.println("EMAIL DELIVERY FAILED TO " + email + ": " + mailEx.getMessage());
+            }
+        }
+
+        List<String> phones = collectRecipientPhones(cert, roles);
+        for (String phone : phones) {
+            try {
+                boolean sent = smsService.sendSms(phone, smsMessage);
+                if (!sent) {
+                    System.out.println("SMS NOT SENT TO " + phone + " (gateway not configured or delivery failed)");
+                }
+            } catch (Exception smsEx) {
+                System.out.println("SMS DELIVERY FAILED TO " + phone + ": " + smsEx.getMessage());
+                smsEx.printStackTrace();
+            }
+        }
+    }
+
+    private boolean isCertificateRenewed(Certificate cert, CertificateAlert alert) {
+        if ("RENEWED".equalsIgnoreCase(alert.getRenewalStatus())) {
+            return true;
+        }
+        if (cert.getExpiryDate() != null && alert.getExpiryDate() != null) {
+            try {
+                LocalDate currentCertExpiry = LocalDate.parse(cert.getExpiryDate());
+                if (currentCertExpiry.isAfter(alert.getExpiryDate())) {
+                    return true;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return false;
+    }
+
+    private String nextEscalationRole(String currentRole) {
+        if ("USER".equalsIgnoreCase(currentRole)) {
+            return "ADMIN";
+        }
+        if ("ADMIN".equalsIgnoreCase(currentRole)) {
+            return "HEAD";
+        }
+        return "USER";
+    }
+
     public void updateMissingAIAnalyses() {
-
         List<CertificateAlert> alerts = alertRepository.findAll();
-
         System.out.println("OLD CERTIFICATE AI ANALYSIS CHECK STARTED");
 
         for (CertificateAlert alert : alerts) {
-
             try {
-                if (alert.getAiAnalysis() != null
-                        && !alert.getAiAnalysis().isBlank()) {
+                if (alert.getAiAnalysis() != null && !alert.getAiAnalysis().isBlank()) {
                     continue;
                 }
-
                 if (alert.getCertificateId() == null) {
                     continue;
                 }
-
                 Certificate certificate = certificateRepository
                         .findById(alert.getCertificateId())
                         .orElse(null);
-
                 if (certificate == null) {
                     continue;
                 }
 
-                String details
-                        = "Expiry date: " + alert.getExpiryDate()
+                String details = "Expiry date: " + alert.getExpiryDate()
                         + "\nDays remaining: " + alert.getDaysRemaining()
                         + "\nAlert level: " + alert.getAlertLevel()
                         + "\nCertificate issuer: " + certificate.getIssuer();
@@ -103,129 +200,242 @@ public class CertificateExpiryAlertService {
 
                 alert.setAiAnalysis(analysis);
                 alertRepository.save(alert);
-
-                System.out.println(
-                        "OLD ALERT AI ANALYSIS UPDATED: " + alert.getId()
-                );
-
             } catch (Exception e) {
-                System.out.println(
-                        "OLD ALERT AI UPDATE ERROR: " + e.getMessage()
-                );
+                System.out.println("OLD ALERT AI UPDATE ERROR: " + e.getMessage());
             }
         }
 
         System.out.println("OLD CERTIFICATE AI ANALYSIS CHECK COMPLETED");
     }
 
-    // Check when application starts without blocking startup
     @EventListener(ApplicationReadyEvent.class)
     public void checkOnStartup() {
         CompletableFuture.runAsync(() -> {
             updateMissingAIAnalyses();
             checkCertificateExpiry();
+            processEscalationsAndPostAckChecks();
         });
     }
 
-    // Daily expiry check at 9 AM
+    // Daily check at 9 AM for milestone alerts (30d, 15d, <=7d daily, last date)
     @Scheduled(cron = "0 0 9 * * *", zone = "Asia/Kolkata")
     public void scheduledExpiryCheck() {
         checkCertificateExpiry();
     }
 
-    // Normal expiry reminders and AI analysis
-    public void checkCertificateExpiry() {
-
+    // Frequent check every 15 minutes for:
+    // 1) Last 3 days: every 2 hours with User -> IT Admin -> IT Head escalation
+    // 2) After acknowledge: 1 hour check if certificate is renewed; if not, resend email & SMS
+    // 3) Last date: full-screen alert payload to all 3 members
+    @Scheduled(fixedRate = 900000)
+    public void processEscalationsAndPostAckChecks() {
         List<Certificate> certificates = certificateRepository.findAll();
-
-        System.out.println("CERTIFICATE EXPIRY CHECK STARTED");
-
+        LocalDateTime now = LocalDateTime.now();
         LocalDate today = LocalDate.now();
 
-        for (Certificate certificate : certificates) {
-
+        for (Certificate cert : certificates) {
             try {
-                if (certificate.getExpiryDate() == null
-                        || certificate.getExpiryDate().isBlank()) {
+                if (cert.getExpiryDate() == null || cert.getExpiryDate().isBlank()) {
                     continue;
                 }
 
-                LocalDate expiryDate
-                        = LocalDate.parse(certificate.getExpiryDate());
+                LocalDate expiryDate = LocalDate.parse(cert.getExpiryDate());
+                long daysRemaining = ChronoUnit.DAYS.between(today, expiryDate);
 
-                long daysRemaining
-                        = ChronoUnit.DAYS.between(today, expiryDate);
+                var alertOpt = alertRepository
+                        .findFirstByCertificateIdAndExpiryDateOrderByCreatedAtDesc(
+                                cert.getId(), expiryDate
+                        );
+
+                if (alertOpt.isEmpty()) {
+                    continue;
+                }
+
+                CertificateAlert alert = alertOpt.get();
+
+                if (isCertificateRenewed(cert, alert)) {
+                    alert.setRenewalStatus("RENEWED");
+                    alert.setStatus("RENEWED");
+                    alertRepository.save(alert);
+                    continue;
+                }
+
+                // Rule 6: If acknowledged, wait 1 hour and check renewal; if still not renewed, resend ack email & SMS
+                if (alert.isAcknowledged() && alert.getAcknowledgedAt() != null) {
+                    long minsSinceAck = Duration.between(alert.getAcknowledgedAt(), now).toMinutes();
+                    if (minsSinceAck >= 60) {
+                        String reAckMsg = "REMINDER (1h post-ack): Certificate "
+                                + cert.getCertificateName()
+                                + " is still NOT renewed (Expiry: " + expiryDate
+                                + "). Please renew and acknowledge again.";
+
+                        dispatchEmailAndSms(
+                                cert,
+                                "ACTION REQUIRED: Certificate Still Not Renewed (1h After Ack)",
+                                reAckMsg,
+                                reAckMsg,
+                                "USER"
+                        );
+
+                        alert.setAcknowledged(false);
+                        alert.setStatus("RE_ALERT_UNACK");
+                        alert.setLastNotificationAt(now);
+                        alertRepository.save(alert);
+                    }
+                    continue;
+                }
+
+                // Rule 5: Last date (daysRemaining == 0 or expired) -> alert all 3 members with full-screen flag
+                if (daysRemaining <= 0) {
+                    long minsSinceLast = alert.getLastNotificationAt() != null
+                            ? Duration.between(alert.getLastNotificationAt(), now).toMinutes()
+                            : 999;
+
+                    if (minsSinceLast >= 60) {
+                        String lastDateText = "[FULL_SCREEN_ALERT] LAST DATE ALERT: Certificate "
+                                + cert.getCertificateName()
+                                + " expires today (" + expiryDate + ") or is expired! Immediate action required.";
+
+                        dispatchEmailAndSms(
+                                cert,
+                                "LAST DATE ALERT: Certificate " + cert.getCertificateName(),
+                                lastDateText,
+                                lastDateText,
+                                "USER", "ADMIN", "HEAD"
+                        );
+
+                        alert.setAlertLevel("LAST_DATE_ALERT");
+                        alert.setMessage(lastDateText);
+                        alert.setLastNotificationAt(now);
+                        alert.setLastEscalatedAt(now);
+                        alertRepository.save(alert);
+                    }
+                    continue;
+                }
+
+                // Rule 4: Before 3 days (daysRemaining <= 3) -> every 2 hours (120 mins) until ack, escalating across 3 members
+                if (daysRemaining <= 3) {
+                    long minsSinceLast = alert.getLastNotificationAt() != null
+                            ? Duration.between(alert.getLastNotificationAt(), now).toMinutes()
+                            : 999;
+
+                    if (minsSinceLast >= 120) {
+                        String currentRole = alert.getEscalationLevel();
+                        if (currentRole == null || currentRole.isBlank()) {
+                            currentRole = "USER";
+                        }
+
+                        String body = "Urgent (<=3 days left): Certificate "
+                                + cert.getCertificateName()
+                                + " expires in " + daysRemaining + " day(s) (" + expiryDate
+                                + "). Escalation target: " + currentRole
+                                + ". Please renew and acknowledge.";
+
+                        dispatchEmailAndSms(
+                                cert,
+                                "URGENT (<=3 Days): Certificate Renewal Escalation - " + cert.getCertificateName(),
+                                body,
+                                body,
+                                currentRole
+                        );
+
+                        alert.setEscalationLevel(nextEscalationRole(currentRole));
+                        alert.setLastEscalatedAt(now);
+                        alert.setLastNotificationAt(now);
+                        alertRepository.save(alert);
+                    }
+                }
+
+            } catch (Exception e) {
+                System.out.println("ESCALATION/POST-ACK ERROR FOR "
+                        + cert.getCertificateName() + ": " + e.getMessage());
+            }
+        }
+    }
+
+    public void checkCertificateExpiry() {
+        List<Certificate> certificates = certificateRepository.findAll();
+        System.out.println("CERTIFICATE EXPIRY CHECK STARTED");
+
+        LocalDate today = LocalDate.now();
+        LocalDateTime now = LocalDateTime.now();
+
+        for (Certificate certificate : certificates) {
+            try {
+                if (certificate.getExpiryDate() == null || certificate.getExpiryDate().isBlank()) {
+                    continue;
+                }
+
+                LocalDate expiryDate = LocalDate.parse(certificate.getExpiryDate());
+                long daysRemaining = ChronoUnit.DAYS.between(today, expiryDate);
 
                 String reminderLevel = null;
                 String subject = null;
                 String message = null;
+                String[] targetRoles = new String[]{"USER"};
 
                 if (daysRemaining > 15 && daysRemaining <= 30) {
-
-                    reminderLevel = "WARNING_30_DAYS";
-                    subject = "Certificate Expiry Reminder - " + daysRemaining + " Days";
-
-                    message = "Your certificate "
-                            + certificate.getCertificateName()
-                            + " will expire in " + daysRemaining + " days.";
-
+                    reminderLevel = "REMINDER_30_DAYS";
+                    subject = "Certificate Expiry Alert - " + daysRemaining + " Days Remaining";
+                    message = "Certificate " + certificate.getCertificateName()
+                            + " will expire in " + daysRemaining + " days (" + expiryDate + ").";
                 } else if (daysRemaining > 7 && daysRemaining <= 15) {
-
                     reminderLevel = "REMINDER_15_DAYS";
-                    subject = "Certificate Expiry Reminder - " + daysRemaining + " Days";
-
-                    message = "Your certificate "
-                            + certificate.getCertificateName()
-                            + " will expire in " + daysRemaining + " days. Please plan renewal.";
-
-                } else if (daysRemaining >= 6 && daysRemaining <= 7) {
-
+                    subject = "Certificate Expiry Alert - " + daysRemaining + " Days Remaining";
+                    message = "Certificate " + certificate.getCertificateName()
+                            + " will expire in " + daysRemaining + " days (" + expiryDate + "). Please plan renewal.";
+                } else if (daysRemaining > 3 && daysRemaining <= 7) {
                     reminderLevel = "REMINDER_7_DAYS";
-                    subject = "Urgent Certificate Expiry Reminder - " + daysRemaining + " Days";
-
-                    message = "Your certificate "
+                    subject = "Daily Certificate Expiry Reminder - " + daysRemaining + " Days Left";
+                    message = "Daily Reminder: Certificate " + certificate.getCertificateName()
+                            + " will expire in " + daysRemaining + " days (" + expiryDate + ").";
+                } else if (daysRemaining > 0 && daysRemaining <= 3) {
+                    reminderLevel = "URGENT_3_DAYS";
+                    subject = "Urgent Certificate Expiry Alert - " + daysRemaining + " Day(s) Left";
+                    message = "Urgent: Certificate " + certificate.getCertificateName()
+                            + " expires in " + daysRemaining + " day(s) (" + expiryDate + ").";
+                } else if (daysRemaining <= 0) {
+                    reminderLevel = "LAST_DATE_ALERT";
+                    subject = "LAST DATE ALERT: Certificate " + certificate.getCertificateName();
+                    message = "[FULL_SCREEN_ALERT] LAST DATE ALERT: Certificate "
                             + certificate.getCertificateName()
-                            + " will expire in " + daysRemaining + " days. Please renew it immediately.";
-
-                } else if (daysRemaining >= 1 && daysRemaining <= 5) {
-
-                    reminderLevel = "DAILY_" + daysRemaining + "_DAYS";
-                    subject = "Urgent Certificate Expiry Alert";
-
-                    message = "Your certificate "
-                            + certificate.getCertificateName()
-                            + " will expire in "
-                            + daysRemaining
-                            + " day(s). Please renew it immediately.";
-
-                } else if (daysRemaining < 0) {
-
-                    reminderLevel = "EXPIRED";
-                    subject = "Certificate Expired";
-
-                    message = "Your certificate "
-                            + certificate.getCertificateName()
-                            + " has expired. Please renew it immediately.";
+                            + " reaches expiry/last date (" + expiryDate + ") today!";
+                    targetRoles = new String[]{"USER", "ADMIN", "HEAD"};
                 }
 
                 if (reminderLevel == null) {
                     continue;
                 }
 
-                boolean alreadyExists
-                        = alertRepository
-                                .existsByCertificateIdAndAlertLevelAndExpiryDate(
-                                        certificate.getId(),
-                                        reminderLevel,
-                                        expiryDate
-                                );
+                boolean alreadyExists = alertRepository
+                        .existsByCertificateIdAndAlertLevelAndExpiryDate(
+                                certificate.getId(),
+                                reminderLevel,
+                                expiryDate
+                        );
 
                 if (alreadyExists) {
+                    if (daysRemaining > 3 && daysRemaining <= 7) {
+                        var existingOpt = alertRepository
+                                .findFirstByCertificateIdAndExpiryDateOrderByCreatedAtDesc(
+                                        certificate.getId(), expiryDate
+                                );
+                        if (existingOpt.isPresent()) {
+                            CertificateAlert existing = existingOpt.get();
+                            long hoursSinceLast = existing.getLastNotificationAt() != null
+                                    ? Duration.between(existing.getLastNotificationAt(), now).toHours()
+                                    : 24;
+                            if (hoursSinceLast >= 24) {
+                                dispatchEmailAndSms(certificate, subject, message, message, targetRoles);
+                                existing.setLastNotificationAt(now);
+                                alertRepository.save(existing);
+                            }
+                        }
+                    }
                     continue;
                 }
 
-                String details
-                        = "Expiry date: " + expiryDate
+                String details = "Expiry date: " + expiryDate
                         + "\nDays remaining: " + daysRemaining
                         + "\nAlert level: " + reminderLevel
                         + "\nCertificate issuer: " + certificate.getIssuer();
@@ -237,332 +447,35 @@ public class CertificateExpiryAlertService {
                 );
 
                 CertificateAlert alert = new CertificateAlert();
-
                 alert.setCertificateId(certificate.getId());
                 alert.setCertificateName(certificate.getCertificateName());
                 alert.setAlertLevel(reminderLevel);
                 alert.setDaysRemaining(daysRemaining);
                 alert.setExpiryDate(expiryDate);
                 alert.setMessage(message);
-
                 alert.setAiAnalysis(
-                        aiAnalysis.startsWith("AI analysis unavailable")
-                        ? null : aiAnalysis
+                        aiAnalysis.startsWith("AI analysis unavailable") ? null : aiAnalysis
                 );
-
                 alert.setStatus("NEW");
-                alert.setLastNotificationAt(LocalDateTime.now());
+                alert.setEscalationLevel("USER");
+                alert.setLastNotificationAt(now);
 
-                // Persist alert before sending email so SMTP failures never drop alerts
                 alertRepository.save(alert);
 
-                System.out.println("ALERT SAVED: " + reminderLevel);
-
-                String userEmail = certificate.getUserEmail();
-                if (userEmail == null || userEmail.isBlank()) {
-                    System.out.println(
-                            "USER EMAIL NOT FOUND FOR: "
-                            + certificate.getCertificateName()
-                    );
-                    continue;
-                }
-
-                try {
-                    emailService.sendEmail(
-                            userEmail,
-                            subject,
-                            message + "\n\nAI Analysis:\n" + aiAnalysis
-                    );
-                } catch (Exception mailEx) {
-                    System.out.println("EMAIL DELIVERY FAILED (ALERT RETAINED): " + mailEx.getMessage());
-                }
+                dispatchEmailAndSms(
+                        certificate,
+                        subject,
+                        message + "\n\nAI Analysis:\n" + aiAnalysis,
+                        message,
+                        targetRoles
+                );
 
             } catch (Exception e) {
-
-                System.out.println(
-                        "Unable to process certificate: "
-                        + certificate.getCertificateName()
-                        + " | Error: " + e.getMessage()
-                );
+                System.out.println("Unable to process certificate: "
+                        + certificate.getCertificateName() + " | Error: " + e.getMessage());
             }
         }
 
         System.out.println("CERTIFICATE EXPIRY CHECK COMPLETED");
-    }
-
-    // Existing hourly email reminder
-    @Scheduled(cron = "0 0 * * * *", zone = "Asia/Kolkata")
-    public void sendHourlyRenewalReminders() {
-
-        List<Certificate> certificates = certificateRepository.findAll();
-
-        System.out.println("HOURLY REMINDER CHECK STARTED");
-
-        for (Certificate certificate : certificates) {
-
-            try {
-                if (certificate.getExpiryDate() == null
-                        || certificate.getExpiryDate().isBlank()) {
-                    continue;
-                }
-
-                LocalDate expiryDate
-                        = LocalDate.parse(certificate.getExpiryDate());
-
-                long daysRemaining
-                        = ChronoUnit.DAYS.between(LocalDate.now(), expiryDate);
-
-                if (daysRemaining > 1) {
-                    continue;
-                }
-
-                var alertOptional
-                        = alertRepository
-                                .findFirstByCertificateIdAndExpiryDateOrderByCreatedAtDesc(
-                                        certificate.getId(),
-                                        expiryDate
-                                );
-
-                if (alertOptional.isEmpty()) {
-                    continue;
-                }
-
-                CertificateAlert alert = alertOptional.get();
-
-                if ("RENEWED".equalsIgnoreCase(alert.getRenewalStatus())) {
-                    continue;
-                }
-
-                if (alert.isAcknowledged()) {
-                    continue;
-                }
-
-                LocalDateTime now = LocalDateTime.now();
-
-                if (alert.getLastNotificationAt() != null) {
-
-                    long minutesPassed
-                            = Duration.between(
-                                    alert.getLastNotificationAt(),
-                                    now
-                            ).toMinutes();
-
-                    if (minutesPassed < 60) {
-                        continue;
-                    }
-                }
-
-                String userEmail = certificate.getUserEmail();
-
-                if (userEmail == null || userEmail.isBlank()) {
-                    continue;
-                }
-
-                String message
-                        = "Your certificate "
-                        + certificate.getCertificateName()
-                        + " is still pending renewal.\n"
-                        + "Expiry date: " + expiryDate
-                        + "\nPlease renew and verify it immediately.";
-
-                emailService.sendEmail(
-                        userEmail,
-                        "URGENT: Certificate Renewal Pending",
-                        message
-                );
-
-                alert.setLastNotificationAt(now);
-                alertRepository.save(alert);
-
-                System.out.println(
-                        "HOURLY REMINDER SENT TO: " + userEmail
-                );
-
-            } catch (Exception e) {
-
-                System.out.println(
-                        "Hourly reminder error: " + e.getMessage()
-                );
-            }
-        }
-
-        System.out.println("HOURLY REMINDER CHECK COMPLETED");
-    }
-
-    // Critical alert when only 6 hours remain
-    @Scheduled(fixedRate = 60000)
-    public void checkSixHourCriticalAlerts() {
-
-        List<Certificate> certificates = certificateRepository.findAll();
-
-        LocalDateTime now = LocalDateTime.now();
-
-        System.out.println("6-HOUR CRITICAL ALERT CHECK STARTED");
-
-        for (Certificate certificate : certificates) {
-
-            try {
-                LocalDateTime expiryDateTime
-                        = certificate.getExpiryDateTime();
-
-                if (expiryDateTime == null) {
-                    continue;
-                }
-
-                long minutesRemaining
-                        = Duration.between(now, expiryDateTime).toMinutes();
-
-                if (minutesRemaining <= 0 || minutesRemaining > 360) {
-                    continue;
-                }
-
-                if (certificate.getExpiryDate() == null
-                        || certificate.getExpiryDate().isBlank()) {
-                    continue;
-                }
-
-                LocalDate expiryDate
-                        = LocalDate.parse(certificate.getExpiryDate());
-
-                CertificateAlert criticalAlert = null;
-
-                List<CertificateAlert> certAlerts = alertRepository.findByCertificateId(certificate.getId());
-
-                for (CertificateAlert existingAlert : certAlerts) {
-
-                    if ("CRITICAL_6_HOURS".equals(
-                                    existingAlert.getAlertLevel())
-                            && expiryDate.equals(
-                                    existingAlert.getExpiryDate())) {
-
-                        criticalAlert = existingAlert;
-                        break;
-                    }
-                }
-
-                // Create alert if it does not exist
-                if (criticalAlert == null) {
-
-                    criticalAlert = new CertificateAlert();
-
-                    criticalAlert.setCertificateId(certificate.getId());
-                    criticalAlert.setCertificateName(
-                            certificate.getCertificateName()
-                    );
-                    criticalAlert.setAlertLevel("CRITICAL_6_HOURS");
-                    criticalAlert.setDaysRemaining(0L);
-                    criticalAlert.setExpiryDate(expiryDate);
-
-                    String criticalMessage
-                            = "CRITICAL: Certificate "
-                            + certificate.getCertificateName()
-                            + " will expire within 6 hours. "
-                            + "Please renew immediately.";
-
-                    criticalAlert.setMessage(criticalMessage);
-                    criticalAlert.setStatus("NEW");
-
-                    String details
-                            = "Expiry date and time: " + expiryDateTime
-                            + "\nMinutes remaining: " + minutesRemaining
-                            + "\nAlert level: CRITICAL_6_HOURS"
-                            + "\nCertificate issuer: "
-                            + certificate.getIssuer();
-
-                    String aiAnalysis = generateAIAnalysis(
-                            "CRITICAL_6_HOURS",
-                            certificate.getCertificateName(),
-                            details
-                    );
-
-                    criticalAlert.setAiAnalysis(
-                            aiAnalysis.startsWith("AI analysis unavailable")
-                            ? null : aiAnalysis
-                    );
-
-                    criticalAlert = alertRepository.save(criticalAlert);
-
-                    System.out.println(
-                            "6-HOUR CRITICAL ALERT CREATED: "
-                            + certificate.getCertificateName()
-                    );
-                }
-
-                if (criticalAlert.isAcknowledged()) {
-                    continue;
-                }
-
-                if ("RENEWED".equalsIgnoreCase(
-                        criticalAlert.getRenewalStatus())) {
-                    continue;
-                }
-
-                if (criticalAlert.getLastNotificationAt() != null) {
-
-                    long minutesPassed
-                            = Duration.between(
-                                    criticalAlert.getLastNotificationAt(),
-                                    now
-                            ).toMinutes();
-
-                    if (minutesPassed < 60) {
-                        continue;
-                    }
-                }
-
-                String userEmail = certificate.getUserEmail();
-
-                if (userEmail == null || userEmail.isBlank()) {
-
-                    System.out.println(
-                            "USER EMAIL NOT FOUND FOR CRITICAL ALERT: "
-                            + certificate.getCertificateName()
-                    );
-
-                    criticalAlert.setLastNotificationAt(now);
-                    alertRepository.save(criticalAlert);
-
-                    continue;
-                }
-
-                String message
-                        = "CRITICAL CERTIFICATE EXPIRY ALERT!\n\n"
-                        + "Certificate: "
-                        + certificate.getCertificateName()
-                        + "\nTime remaining: "
-                        + minutesRemaining + " minutes"
-                        + "\nExpiry date and time: "
-                        + expiryDateTime
-                        + "\n\nPlease renew your certificate immediately."
-                        + "\n\nAI Analysis:\n"
-                        + criticalAlert.getAiAnalysis();
-
-                try {
-                    emailService.sendEmail(
-                            userEmail,
-                            "CRITICAL: Certificate Expiring Within 6 Hours",
-                            message
-                    );
-                    System.out.println(
-                            "6-HOUR CRITICAL EMAIL SENT TO: " + userEmail
-                    );
-                } catch (Exception mailEx) {
-                    System.out.println("6-HOUR CRITICAL EMAIL FAILED: " + mailEx.getMessage());
-                }
-
-                criticalAlert.setLastNotificationAt(now);
-                alertRepository.save(criticalAlert);
-
-            } catch (Exception e) {
-
-                System.out.println(
-                        "6-HOUR ALERT ERROR FOR "
-                        + certificate.getCertificateName()
-                        + " | " + e.getMessage()
-                );
-            }
-        }
-
-        System.out.println("6-HOUR CRITICAL ALERT CHECK COMPLETED");
     }
 }

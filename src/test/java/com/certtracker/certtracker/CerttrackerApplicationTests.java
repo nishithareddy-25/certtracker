@@ -335,6 +335,27 @@ class CerttrackerApplicationTests {
 
     @Test
     void certificateBadDatesDoNotCrashSerializationAndAlertsPersistEvenIfEmailFails() throws Exception {
+        // Register and authenticate an operator to access certificate list
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", "Operator",
+                                "email", "operator@example.com",
+                                "role", "USER",
+                                "password", "operator123"
+                        ))))
+                .andExpect(status().isCreated());
+
+        MvcResult opLogin = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", "operator@example.com",
+                                "password", "operator123"
+                        ))))
+                .andExpect(status().isOk())
+                .andReturn();
+        String opToken = objectMapper.readTree(opLogin.getResponse().getContentAsString()).get("token").asText();
+
         Certificate badDateCert = new Certificate();
         badDateCert.setCertificateName("malformed-date.crt");
         badDateCert.setExpiryDate("not-a-date");
@@ -346,8 +367,9 @@ class CerttrackerApplicationTests {
         expiringCert.setUserEmail("owner@example.com");
         certificateRepository.save(expiringCert);
 
-        // Serialization does not throw 500 on malformed date
-        mockMvc.perform(get("/api/resources/certificates"))
+        // Serialization does not throw 500 on malformed date (authenticated)
+        mockMvc.perform(get("/api/resources/certificates")
+                        .header("Authorization", "Bearer " + opToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].expiryStatus").value("UNKNOWN"));
 

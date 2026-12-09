@@ -1,9 +1,11 @@
 package com.certtracker.controller;
 
 import com.certtracker.entity.ServerAlert;
+import com.certtracker.entity.ServerMetric;
 import com.certtracker.entity.ServerNode;
 import com.certtracker.repository.ServerAlertRepository;
 import com.certtracker.repository.ServerNodeRepository;
+import com.certtracker.service.ServerMonitoringService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -12,7 +14,6 @@ import java.net.InetAddress;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ThreadLocalRandom;
 
 @RestController
 @RequestMapping("/api/servers")
@@ -24,6 +25,9 @@ public class ServerController {
 
     @Autowired
     private ServerAlertRepository serverAlertRepository;
+
+    @Autowired
+    private ServerMonitoringService serverMonitoringService;
 
     @GetMapping
     public List<ServerNode> getAllServers() {
@@ -105,20 +109,30 @@ public class ServerController {
             return;
         }
 
-        ThreadLocalRandom rand = ThreadLocalRandom.current();
-        double cpu = Math.round(rand.nextDouble(12.0, 92.0) * 10.0) / 10.0;
-        double ram = Math.round(rand.nextDouble(28.0, 90.0) * 10.0) / 10.0;
-        double disk = (srv.getDiskUsage() != null && srv.getDiskUsage() > 0)
-                ? srv.getDiskUsage()
-                : Math.round(rand.nextDouble(22.0, 78.0) * 10.0) / 10.0;
-        double ioWait = Math.round(rand.nextDouble(0.2, 8.5) * 10.0) / 10.0;
-        int cores = (srv.getCpuCores() != null && srv.getCpuCores() > 0) ? srv.getCpuCores() : 4;
-        double load = Math.round((cpu / 100.0) * cores * 100.0) / 100.0;
+        // Delegate real telemetry collection (OSHI / CloudWatch / reachability metrics) to ServerMonitoringService
+        ServerMetric sample = new ServerMetric();
+        sample.setServerName(srv.getHostname() != null ? srv.getHostname() : srv.getIpAddress());
+        sample.setInstanceId(srv.getIpAddress());
+        sample.setRegion(srv.getEnvironment() != null ? srv.getEnvironment() : "DEFAULT");
+        sample.setDiskUsage(srv.getDiskUsage());
+
+        ServerMetric collected = serverMonitoringService.saveMetrics(sample);
+
+        double cpu = collected.getCpuUsage() != null ? collected.getCpuUsage() : 0.0;
+        double ram = collected.getMemoryUsage() != null ? collected.getMemoryUsage() : 0.0;
+        double disk = collected.getDiskUsage() != null ? collected.getDiskUsage() : 0.0;
 
         srv.setCpuUsage(cpu);
         srv.setMemoryUsage(ram);
         srv.setDiskUsage(disk);
-        srv.setIoWait(ioWait);
+        if (collected.getUptime() != null) {
+            srv.setUptime(collected.getUptime());
+        }
+        if (srv.getIoWait() == null) {
+            srv.setIoWait(0.0);
+        }
+        int cores = (srv.getCpuCores() != null && srv.getCpuCores() > 0) ? srv.getCpuCores() : 1;
+        double load = Math.round((cpu / 100.0) * cores * 100.0) / 100.0;
         srv.setLoadAverage(String.valueOf(load));
 
         if (cpu >= 90 || ram >= 95 || disk >= 90) {
@@ -128,7 +142,7 @@ public class ServerController {
                     "HIGH_RESOURCE_SATURATION",
                     "CRITICAL",
                     "Critical load on " + srv.getHostname() + " (CPU: " + cpu + "%, RAM: " + ram + "%, Disk: " + disk + "%).",
-                    "Root Cause: Compute or memory saturation crossed critical threshold. Action: Run `ps -eo pid,cmd,%cpu,%mem --sort=-%cpu | head` and scale worker processes."
+                    "Root Cause: Compute or memory saturation crossed critical threshold. Action: Inspect active processes and scale worker processes."
             );
         } else if (cpu >= 70 || ram >= 80 || disk >= 80) {
             srv.setStatus("WARNING");

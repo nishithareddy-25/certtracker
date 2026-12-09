@@ -1,6 +1,7 @@
 package com.certtracker.config;
 
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -23,6 +24,9 @@ import java.util.List;
 public class SecurityConfig {
 
     private final AuthTokenFilter authTokenFilter;
+
+    @Value("${cors.allowed.origins:https://your-production-domain.com}")
+    private List<String> corsAllowedOrigins;
 
     public SecurityConfig(AuthTokenFilter authTokenFilter) {
         this.authTokenFilter = authTokenFilter;
@@ -80,10 +84,8 @@ public class SecurityConfig {
                                 "/api/monitoring/**",
                                 "/api/websites",
                                 "/api/websites/*",
-                                "/api/resources/certificates",
                                 "/api/resources/certificates/*/renewal-history",
                                 "/api/resources/certificates/*/history",
-                                "/api/resources/alerts",
                                 "/api/universal-resources/reports/**",
                                 "/api/servers",
                                 "/api/servers/metrics",
@@ -153,7 +155,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOriginPatterns(List.of("*"));
+        config.setAllowedOriginPatterns(corsAllowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);

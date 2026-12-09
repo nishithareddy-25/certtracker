@@ -21,7 +21,9 @@
             --text-muted: #64748b;
         }
 
-        * {
+        *,
+        *::before,
+        *::after {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
@@ -36,7 +38,6 @@
             overflow-x: hidden;
         }
 
-        /* SEQUENTIAL ONE-BY-ONE REVEAL KEYFRAMES */
         @keyframes photoZoomReveal {
             0% {
                 opacity: 0;
@@ -135,6 +136,43 @@
             100% {
                 stroke-dashoffset: 0;
             }
+        }
+
+        /* MODAL BACKDROP & DIALOG (FIXES OVERLAP) */
+        .sso-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(6, 9, 19, 0.72);
+            backdrop-filter: blur(6px);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .sso-modal {
+            width: 100%;
+            max-width: 410px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 26px 28px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+            animation: stepSlideIn 0.22s ease;
+        }
+
+        .sso-modal h3 {
+            font-size: 19px;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 4px;
+        }
+
+        .sso-modal p {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 18px;
         }
 
         /* LEFT VISUAL STAGE */
@@ -405,7 +443,7 @@
             width: 34px;
         }
 
-        /* RIGHT ENTERPRISE AUTH PANEL */
+        /* RIGHT AUTH PANEL */
         .auth-stage {
             background: radial-gradient(circle at top right, #eef2ff 0%, #f8fafc 48%, #f1f5f9 100%);
             display: flex;
@@ -452,64 +490,6 @@
             color: var(--text-muted);
         }
 
-        /* SSO BUTTONS (GOOGLE & MICROSOFT) */
-        .sso-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-bottom: 18px;
-        }
-
-        .sso-btn {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 9px;
-            padding: 10.5px 12px;
-            background: #ffffff;
-            border: 1.5px solid #e2e8f0;
-            border-radius: 11px;
-            font-size: 13px;
-            font-weight: 600;
-            color: #1e293b;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .sso-btn:hover {
-            background: #f8fafc;
-            border-color: #cbd5e1;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
-        }
-
-        .sso-btn svg {
-            width: 18px;
-            height: 18px;
-            flex-shrink: 0;
-        }
-
-        .or-divider {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin: 16px 0 18px;
-            font-size: 11.5px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
-            color: #94a3b8;
-        }
-
-        .or-divider::before,
-        .or-divider::after {
-            content: "";
-            flex: 1;
-            height: 1px;
-            background: #e2e8f0;
-        }
-
-        /* IDENTIFIED EMAIL CHIP (STEP 2) */
         .email-pill-bar {
             display: flex;
             align-items: center;
@@ -637,7 +617,6 @@
             margin-top: 5px;
         }
 
-        /* PASSWORD STRENGTH BAR */
         .strength-meter {
             display: flex;
             align-items: center;
@@ -667,7 +646,6 @@
             text-align: right;
         }
 
-        /* COMPACT INLINE CAPTCHA */
         .captcha-row {
             display: grid;
             grid-template-columns: 142px 38px 1fr;
@@ -788,12 +766,11 @@
             gap: 10px;
         }
 
-        /* FLOATING TOAST ALERT */
         .toast-banner {
             position: fixed;
             top: 22px;
             right: 24px;
-            z-index: 1200;
+            z-index: 3000;
             padding: 12px 16px;
             border-radius: 12px;
             font-size: 13px;
@@ -818,76 +795,6 @@
             background: #ecfdf5;
             color: #065f46;
             border: 1px solid #a7f3d0;
-        }
-
-        /* SSO & PASSWORD RESET MODAL */
-        .sso-modal-backdrop {
-            position: fixed;
-            inset: 0;
-            background: rgba(6, 9, 19, 0.62);
-            backdrop-filter: blur(5px);
-            z-index: 1000;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-
-        .sso-modal {
-            background: #ffffff;
-            width: 100%;
-            max-width: 400px;
-            border-radius: 18px;
-            padding: 26px;
-            box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
-            animation: stepSlideIn 0.25s ease;
-        }
-
-        .sso-modal h3 {
-            font-size: 18px;
-            color: #0f172a;
-            margin-bottom: 4px;
-        }
-
-        .sso-modal p {
-            font-size: 12.5px;
-            color: #64748b;
-            margin-bottom: 16px;
-            line-height: 1.45;
-        }
-
-        .sso-account-option {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 11px 12px;
-            border: 1.5px solid #e2e8f0;
-            border-radius: 12px;
-            background: #f8fafc;
-            cursor: pointer;
-            text-align: left;
-            margin-bottom: 10px;
-            transition: 0.2s;
-        }
-
-        .sso-account-option:hover {
-            border-color: var(--purple);
-            background: #f5f3ff;
-        }
-
-        .avatar-circle {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, var(--purple), var(--cyan));
-            color: #ffffff;
-            font-weight: 700;
-            font-size: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
         }
 
         .otp-hint-box {
@@ -929,47 +836,14 @@
 </head>
 
 <body>
-
-    <!-- FLOATING TOAST FEEDBACK -->
     <div id="toastBanner" class="toast-banner" role="alert"></div>
 
-    <!-- ENTERPRISE SSO ACCOUNT MODAL -->
-    <div id="ssoModalBackdrop" class="sso-modal-backdrop" onclick="closeSsoModal(event)">
-        <div class="sso-modal" onclick="event.stopPropagation()">
-            <h3 id="ssoModalTitle">Continue with Google</h3>
-            <p id="ssoModalSub">Choose an authorized workspace identity to launch the Control Board.</p>
-
-            <button type="button" class="sso-account-option"
-                onclick="completeSsoLogin('Nishitha Reddy', 'nishitha.reddy@company.com', 'IT_ADMIN')">
-                <div class="avatar-circle">NR</div>
-                <div>
-                    <strong style="display:block; font-size:13.5px; color:#0f172a;">Nishitha Reddy</strong>
-                    <span style="font-size:12px; color:#64748b;">nishitha.reddy@company.com &bull; IT Admin</span>
-                </div>
-            </button>
-
-            <button type="button" class="sso-account-option"
-                onclick="completeSsoLogin('Operations Lead', 'ops.head@company.com', 'IT_HEAD')">
-                <div class="avatar-circle" style="background:linear-gradient(135deg,#0f172a,#334155);">OL</div>
-                <div>
-                    <strong style="display:block; font-size:13.5px; color:#0f172a;">Operations Lead</strong>
-                    <span style="font-size:12px; color:#64748b;">ops.head@company.com &bull; IT Head</span>
-                </div>
-            </button>
-
-            <button type="button" class="link-btn" style="width:100%; text-align:center; margin-top:6px;"
-                onclick="hideSsoModal()">Cancel</button>
-        </div>
-    </div>
-
-    <!-- FORGOT PASSWORD / RESET MODAL -->
     <div id="resetModalBackdrop" class="sso-modal-backdrop"
         onclick="if(event.target.id==='resetModalBackdrop') closeResetModal()">
-        <div class="sso-modal" onclick="event.stopPropagation()" style="max-width:410px;">
+        <div class="sso-modal" onclick="event.stopPropagation()">
             <h3 id="resetTitle">Reset Operator Password</h3>
             <p id="resetSub">Verify your registered work email to set a new password.</p>
 
-            <!-- RESET STEP 1: VERIFY REGISTERED EMAIL -->
             <form id="resetStep1Form">
                 <div class="form-group">
                     <label for="resetEmailInput">Registered Work Email</label>
@@ -988,16 +862,13 @@
                 </button>
             </form>
 
-            <!-- RESET STEP 2: VERIFY OTP & SET NEW PASSWORD -->
             <form id="resetStep2Form" style="display:none;">
                 <div id="demoOtpHint" class="otp-hint-box"></div>
-
                 <div class="form-group">
                     <label for="resetOtpInput">6-Digit Verification Code</label>
                     <input class="field no-icon" type="text" id="resetOtpInput" placeholder="Enter 6-digit code"
                         maxlength="6" required>
                 </div>
-
                 <div class="form-group">
                     <label for="resetNewPass">New Password</label>
                     <div class="input-shell">
@@ -1007,7 +878,6 @@
                             onclick="togglePassword('resetNewPass', this)">Show</button>
                     </div>
                 </div>
-
                 <div class="form-group">
                     <label for="resetConfirmPass">Confirm New Password</label>
                     <div class="input-shell">
@@ -1017,7 +887,6 @@
                             onclick="togglePassword('resetConfirmPass', this)">Show</button>
                     </div>
                 </div>
-
                 <button type="submit" class="btn-submit" id="confirmResetBtn">
                     <span>Update Password</span>
                     <span>✓</span>
@@ -1029,7 +898,6 @@
         </div>
     </div>
 
-    <!-- LEFT SEQUENTIAL ANIMATED VISUAL STAGE -->
     <section class="visual-stage">
         <div class="bg-photo-layer" id="heroPhotoLayer"></div>
         <div class="bg-overlay"></div>
@@ -1043,7 +911,6 @@
                     <span>Full-Stack Observability &amp; AI Ops</span>
                 </div>
             </div>
-
             <div class="live-chip">
                 <span class="blink-dot"></span>
                 LIVE TELEMETRY STREAM
@@ -1063,7 +930,6 @@
                         <polyline class="ecg-line" points="0,12 25,12 33,4 41,20 49,2 57,18 65,12 120,12" />
                     </svg>
                 </div>
-
                 <div class="domain-pills">
                     <div class="domain-card active-slide" id="pill0">
                         <small><span class="mini-blink"></span> COMPUTE</small>
@@ -1091,48 +957,15 @@
         </div>
     </section>
 
-    <!-- RIGHT AUTHENTICATION CARD (SSO + PROGRESSIVE 2-STEP FLOW) -->
     <main class="auth-stage">
         <div class="auth-box">
             <div class="auth-card" id="authCard">
-
                 <div class="card-header">
                     <h2 id="authTitle">Sign in to Control Board</h2>
-                    <p id="authSubtitle">Use your enterprise SSO or registered work email.</p>
+                    <p id="authSubtitle">Sign in with your registered work email.</p>
                 </div>
 
-                <!-- GOOGLE & MICROSOFT SSO BUTTONS -->
-                <div class="sso-grid">
-                    <button type="button" class="sso-btn" onclick="openSsoModal('Google')">
-                        <svg viewBox="0 0 24 24">
-                            <path fill="#4285F4"
-                                d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.88c2.27-2.09 3.54-5.17 3.54-8.82z" />
-                            <path fill="#34A853"
-                                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" />
-                            <path fill="#FBBC05"
-                                d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.13-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z" />
-                            <path fill="#EA4335"
-                                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
-                        </svg>
-                        <span>Google</span>
-                    </button>
-
-                    <button type="button" class="sso-btn" onclick="openSsoModal('Microsoft')">
-                        <svg viewBox="0 0 23 23">
-                            <rect x="1" y="1" width="10" height="10" fill="#f25022" />
-                            <rect x="12" y="1" width="10" height="10" fill="#7fba00" />
-                            <rect x="1" y="12" width="10" height="10" fill="#00a4ef" />
-                            <rect x="12" y="12" width="10" height="10" fill="#ffb900" />
-                        </svg>
-                        <span>Microsoft</span>
-                    </button>
-                </div>
-
-                <div class="or-divider">or continue with email</div>
-
-                <!-- PROGRESSIVE 2-STEP SIGN IN -->
                 <div id="loginView">
-                    <!-- STEP 1: EMAIL DISCOVERY -->
                     <form id="emailStepForm" class="step-block">
                         <div class="form-group">
                             <label for="loginEmail">Work Email</label>
@@ -1158,7 +991,6 @@
                         </div>
                     </form>
 
-                    <!-- STEP 2: PASSWORD + CAPTCHA CHALLENGE -->
                     <form id="passwordStepForm" class="step-block" style="display:none;">
                         <div class="email-pill-bar">
                             <span id="identifiedEmailText">user@company.com</span>
@@ -1207,7 +1039,6 @@
                     </div>
                 </div>
 
-                <!-- REGISTER VIEW -->
                 <div id="registerView" style="display:none;">
                     <form id="registerForm" class="step-block">
                         <div class="form-group">
@@ -1301,12 +1132,9 @@
                         <button type="button" class="link-btn" onclick="toggleAuthView('login')">Sign in →</button>
                     </div>
                 </div>
-
             </div>
 
-            <p class="bottom-caption">
-                Single Sign-On &amp; Role-Based Access Control Enabled
-            </p>
+            <p class="bottom-caption">Email &amp; Password Based Access Control</p>
         </div>
     </main>
 
@@ -1318,9 +1146,6 @@
         const captchaCodes = { register: "", login: "" };
         let activeLoginEmail = "";
 
-        /* =========================================================
-           1. LEFT HERO SHOWCASE CONTROLLER
-           ========================================================= */
         const slides = [
             {
                 photo: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1600&q=85",
@@ -1360,9 +1185,6 @@
         }
         setInterval(() => setSlide((currentSlide + 1) % slides.length), 5500);
 
-        /* =========================================================
-           2. MODERN TOAST & SHAKE FEEDBACK ENGINE
-           ========================================================= */
         let toastTimer = null;
         function notify(message, type = "error") {
             const toast = document.getElementById("toastBanner");
@@ -1382,25 +1204,6 @@
             }, 4200);
         }
 
-        /* =========================================================
-           3. ENTERPRISE SSO NOTICE (REQUIRES OAUTH2 PROVIDER)
-           ========================================================= */
-        function openSsoModal(provider) {
-            notify(`${provider} SSO is not configured on this server. Please sign in with your registered email and password.`);
-        }
-
-        function hideSsoModal() {
-            const el = document.getElementById("ssoModalBackdrop");
-            if (el) el.style.display = "none";
-        }
-
-        function closeSsoModal(e) {
-            if (e.target.id === "ssoModalBackdrop") hideSsoModal();
-        }
-
-        /* =========================================================
-           4. PROGRESSIVE 2-STEP SIGN IN FLOW
-           ========================================================= */
         document.getElementById("emailStepForm").addEventListener("submit", function (e) {
             e.preventDefault();
             const emailInput = document.getElementById("loginEmail").value.trim().toLowerCase();
@@ -1444,9 +1247,6 @@
             }
         }
 
-        /* =========================================================
-           5. SMART PASSWORD UTILITIES (STRENGTH + CAPS LOCK)
-           ========================================================= */
         function togglePassword(inputId, btn) {
             const input = document.getElementById(inputId);
             const show = input.type === "password";
@@ -1485,9 +1285,6 @@
             label.style.color = colors[score];
         }
 
-        /* =========================================================
-           6. CAPTCHA & SPRING BOOT API SUBMISSION
-           ========================================================= */
         function generateCaptcha(type) {
             const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
             let code = "";
@@ -1630,9 +1427,6 @@
             }
         });
 
-        /* =========================================================
-           7. BACKEND-VERIFIED OTP FORGOT PASSWORD FLOW
-           ========================================================= */
         let resetTargetEmail = "";
 
         function handleForgotPassword() {
@@ -1679,7 +1473,6 @@
                 document.getElementById("demoOtpHint").textContent =
                     `A 6-digit verification code has been emailed to ${resetTargetEmail} (expires in ${data.expiresInMinutes || 10} minutes).`;
                 notify(data.message || "Verification code sent to your registered email.", "success");
-
             } catch (err) {
                 notify(err.message || "Unable to verify account.");
             } finally {
@@ -1742,7 +1535,6 @@
             generateCaptcha("register");
         });
     </script>
-
 </body>
 
 </html>
