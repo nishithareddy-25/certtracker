@@ -1,0 +1,8 @@
+# CertTracker robots.txt
+User-agent: *
+Allow: /
+Allow: /css/
+Allow: /js/
+Allow: /images/
+Disallow: /api/
+Disallow: /login.html
