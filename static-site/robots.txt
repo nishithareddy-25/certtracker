@@ -1,0 +1,22 @@
+# CertTracker robots.txt
+# Complements (not replaces) authentication: /api/ and private HTML routes
+# are disallowed for crawlers, but all sensitive endpoints are also protected
+# by Spring Security authentication.
+User-agent: *
+Allow: /
+Allow: /css/
+Allow: /js/
+Allow: /images/
+Allow: /login.html
+Disallow: /api/
+Disallow: /dashboard.html
+Disallow: /alerts.html
+Disallow: /settings.html
+Disallow: /server-monitoring.html
+Disallow: /reports.html
+Disallow: /ip.html
+Disallow: /expiry-monitoring.html
+Disallow: /endpoint.html
+Disallow: /applications.html
+Disallow: /api-monitoring.html
+Disallow: /add-resource.html
