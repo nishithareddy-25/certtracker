@@ -1,9 +1,11 @@
 package com.certtracker.service;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 @Service
+@ConditionalOnProperty(name = "spring.ai.ollama.base-url", matchIfMissing = false)
 public class AIService {
 
     private final ChatClient chatClient;

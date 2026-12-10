@@ -5,6 +5,7 @@ import com.certtracker.entity.NetworkAlert;
 import com.certtracker.repository.NetworkDeviceRepository;
 import com.certtracker.repository.NetworkAlertRepository;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -33,7 +34,7 @@ public class NetworkDeviceService {
     public NetworkDeviceService(
             NetworkDeviceRepository repository,
             NetworkAlertRepository alertRepository,
-            AIService aiService,
+            @Autowired(required = false) AIService aiService,
             MonitoringHistoryService historyService,
             EmailNotificationService emailService) {
 
@@ -262,30 +263,36 @@ public class NetworkDeviceService {
         alert.setMessage(message);
 
         if ("DOWN".equals(alertType)) {
-            try {
-                String details
-                        = "Device Type: " + device.getDeviceType()
-                        + ", IP Address: " + device.getIpAddress()
-                        + ", Location: " + device.getLocation()
-                        + ", Status: DOWN"
-                        + ", Response Time: Not available";
+            if (aiService != null) {
+                try {
+                    String details
+                            = "Device Type: " + device.getDeviceType()
+                            + ", IP Address: " + device.getIpAddress()
+                            + ", Location: " + device.getLocation()
+                            + ", Status: DOWN"
+                            + ", Response Time: Not available";
 
-                String analysis = aiService.analyzeAlert(
-                        "NETWORK DEVICE DOWN",
-                        device.getDeviceName(),
-                        details
-                );
+                    String analysis = aiService.analyzeAlert(
+                            "NETWORK DEVICE DOWN",
+                            device.getDeviceName(),
+                            details
+                    );
 
-                alert.setAiAnalysis(analysis);
+                    alert.setAiAnalysis(analysis);
 
-            } catch (Exception e) {
+                } catch (Exception e) {
+                    alert.setAiAnalysis(
+                            "AI analysis is currently unavailable."
+                    );
+
+                    System.out.println(
+                            "Network AI analysis failed: "
+                            + e.getMessage()
+                    );
+                }
+            } else {
                 alert.setAiAnalysis(
-                        "AI analysis is currently unavailable."
-                );
-
-                System.out.println(
-                        "Network AI analysis failed: "
-                        + e.getMessage()
+                        "AI analysis unavailable: Ollama not configured. Set OLLAMA_BASE_URL to enable AI analysis."
                 );
             }
         }

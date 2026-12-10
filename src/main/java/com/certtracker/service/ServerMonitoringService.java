@@ -6,6 +6,7 @@ import com.certtracker.entity.ServerMetricHistory;
 import com.certtracker.repository.ServerAlertRepository;
 import com.certtracker.repository.ServerMetricHistoryRepository;
 import com.certtracker.repository.ServerMetricRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import oshi.SystemInfo;
@@ -51,7 +52,7 @@ public class ServerMonitoringService {
             ServerAlertRepository alertRepository,
             ServerMetricHistoryRepository historyRepository,
             CloudWatchService cloudWatchService,
-            AIService aiService) {
+            @Autowired(required = false) AIService aiService) {
 
         this.repository = repository;
         this.alertRepository = alertRepository;
@@ -186,13 +187,20 @@ public class ServerMonitoringService {
         );
 
         String diagnosis;
-        try {
-            diagnosis = aiService.analyzeAlert("HEALTH_CHECK", m.getServerName(), telemetrySummary);
-        } catch (Exception e) {
+        if (aiService != null) {
+            try {
+                diagnosis = aiService.analyzeAlert("HEALTH_CHECK", m.getServerName(), telemetrySummary);
+            } catch (Exception e) {
+                diagnosis = "Status: " + m.getStatus()
+                        + ". CPU is at " + (m.getCpuUsage() != null ? m.getCpuUsage() : 0) + "% and Memory is at "
+                        + (m.getMemoryUsage() != null ? m.getMemoryUsage() : 0)
+                        + "%. System is operating within normal thresholds. (Ollama offline: " + e.getMessage() + ")";
+            }
+        } else {
             diagnosis = "Status: " + m.getStatus()
                     + ". CPU is at " + (m.getCpuUsage() != null ? m.getCpuUsage() : 0) + "% and Memory is at "
                     + (m.getMemoryUsage() != null ? m.getMemoryUsage() : 0)
-                    + "%. System is operating within normal thresholds. (Ollama offline: " + e.getMessage() + ")";
+                    + "%. System is operating within normal thresholds. (AI service not configured - set OLLAMA_BASE_URL to enable)";
         }
 
         return Map.of(
@@ -482,15 +490,19 @@ public class ServerMonitoringService {
         alert.setSeverity("CRITICAL");
         alert.setMessage(metric.getServerName() + " (" + metric.getInstanceId() + ") is UNREACHABLE / DOWN.");
 
-        try {
-            String analysis = aiService.analyzeAlert(
-                    "SERVER_DOWN",
-                    metric.getServerName(),
-                    "Server " + metric.getServerName() + " at IP/ID " + metric.getInstanceId() + " stopped responding to health checks."
-            );
-            alert.setAiAnalysis(analysis);
-        } catch (Exception e) {
-            alert.setAiAnalysis("AI analysis unavailable: " + e.getMessage());
+        if (aiService != null) {
+            try {
+                String analysis = aiService.analyzeAlert(
+                        "SERVER_DOWN",
+                        metric.getServerName(),
+                        "Server " + metric.getServerName() + " at IP/ID " + metric.getInstanceId() + " stopped responding to health checks."
+                );
+                alert.setAiAnalysis(analysis);
+            } catch (Exception e) {
+                alert.setAiAnalysis("AI analysis unavailable: " + e.getMessage());
+            }
+        } else {
+            alert.setAiAnalysis("AI analysis unavailable: Ollama not configured. Set OLLAMA_BASE_URL to enable AI analysis.");
         }
         alertRepository.save(alert);
     }
@@ -525,20 +537,24 @@ public class ServerMonitoringService {
 
         alert.setMessage(message);
 
-        try {
-            String details = "Server Name: " + metric.getServerName()
-                    + ", Instance ID: " + metric.getInstanceId()
-                    + ", Alert Type: " + alertType
-                    + ", Severity: " + severity
-                    + ", CPU Usage: " + metric.getCpuUsage() + "%"
-                    + ", Memory Usage: " + metric.getMemoryUsage() + "%"
-                    + ", Disk Usage: " + metric.getDiskUsage() + "%"
-                    + ", Overall Status: " + metric.getStatus();
+        if (aiService != null) {
+            try {
+                String details = "Server Name: " + metric.getServerName()
+                        + ", Instance ID: " + metric.getInstanceId()
+                        + ", Alert Type: " + alertType
+                        + ", Severity: " + severity
+                        + ", CPU Usage: " + metric.getCpuUsage() + "%"
+                        + ", Memory Usage: " + metric.getMemoryUsage() + "%"
+                        + ", Disk Usage: " + metric.getDiskUsage() + "%"
+                        + ", Overall Status: " + metric.getStatus();
 
-            String analysis = aiService.analyzeAlert(alertType, metric.getServerName(), details);
-            alert.setAiAnalysis(analysis);
-        } catch (Exception e) {
-            alert.setAiAnalysis("AI analysis unavailable: " + e.getMessage());
+                String analysis = aiService.analyzeAlert(alertType, metric.getServerName(), details);
+                alert.setAiAnalysis(analysis);
+            } catch (Exception e) {
+                alert.setAiAnalysis("AI analysis unavailable: " + e.getMessage());
+            }
+        } else {
+            alert.setAiAnalysis("AI analysis unavailable: Ollama not configured. Set OLLAMA_BASE_URL to enable AI analysis.");
         }
 
         alertRepository.save(alert);

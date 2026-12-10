@@ -29,7 +29,7 @@ public class WebsiteMonitoringService {
     @Autowired
     private EmailNotificationService emailService;
 
-    @Autowired
+    @Autowired(required = false)
     private AIService aiService;
 
     // History service
@@ -199,33 +199,39 @@ public class WebsiteMonitoringService {
         // AI analysis for DOWN alerts
         if ("DOWN".equals(alertType)) {
 
-            try {
+            if (aiService != null) {
+                try {
 
-                String details
-                        = "Website URL: " + website.getUrl()
-                        + ", HTTP Status Code: "
-                        + website.getHttpStatusCode()
-                        + ", Response Time: "
-                        + website.getResponseTime() + " ms";
+                    String details
+                            = "Website URL: " + website.getUrl()
+                            + ", HTTP Status Code: "
+                            + website.getHttpStatusCode()
+                            + ", Response Time: "
+                            + website.getResponseTime() + " ms";
 
-                String analysis = aiService.analyzeAlert(
-                        "WEBSITE DOWN",
-                        website.getWebsiteName(),
-                        details
-                );
+                    String analysis = aiService.analyzeAlert(
+                            "WEBSITE DOWN",
+                            website.getWebsiteName(),
+                            details
+                    );
 
-                alert.setAiAnalysis(analysis);
+                    alert.setAiAnalysis(analysis);
 
-                System.out.println("AI ANALYSIS COMPLETED");
+                    System.out.println("AI ANALYSIS COMPLETED");
 
-            } catch (Exception e) {
+                } catch (Exception e) {
 
+                    alert.setAiAnalysis(
+                            "AI analysis unavailable: " + e.getMessage()
+                    );
+
+                    System.out.println(
+                            "AI analysis failed: " + e.getMessage()
+                    );
+                }
+            } else {
                 alert.setAiAnalysis(
-                        "AI analysis unavailable: " + e.getMessage()
-                );
-
-                System.out.println(
-                        "AI analysis failed: " + e.getMessage()
+                        "AI analysis unavailable: Ollama not configured. Set OLLAMA_BASE_URL to enable AI analysis."
                 );
             }
         }

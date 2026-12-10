@@ -5,6 +5,7 @@ import com.certtracker.entity.ApplicationAlert;
 import com.certtracker.repository.MonitoredApplicationRepository;
 import com.certtracker.repository.ApplicationAlertRepository;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.scheduling.annotation.Scheduled;
 
@@ -25,7 +26,7 @@ public class ApplicationMonitoringService {
     public ApplicationMonitoringService(
             MonitoredApplicationRepository repository,
             ApplicationAlertRepository alertRepository,
-            AIService aiService,
+            @Autowired(required = false) AIService aiService,
             MonitoringHistoryService historyService) {
 
         this.repository = repository;
@@ -236,29 +237,34 @@ public class ApplicationMonitoringService {
 
         // Generate AI analysis for DOWN alerts
         if ("DOWN".equals(alertType)) {
-            try {
-                String details
-                        = "Application: "
-                        + application.getApplicationName()
-                        + ", URL: " + application.getApplicationUrl()
-                        + ", Environment: " + application.getEnvironment()
-                        + ", HTTP Status: "
-                        + application.getHttpStatusCode()
-                        + ", Response Time: "
-                        + application.getResponseTime()
-                        + " ms, Error: "
-                        + application.getErrorMessage();
+            if (aiService != null) {
+                try {
+                    String details
+                            = "Application: "
+                            + application.getApplicationName()
+                            + ", URL: " + application.getApplicationUrl()
+                            + ", Environment: " + application.getEnvironment()
+                            + ", HTTP Status: "
+                            + application.getHttpStatusCode()
+                            + ", Response Time: "
+                            + application.getResponseTime()
+                            + " ms, Error: "
+                            + application.getErrorMessage();
 
-                String analysis = aiService.analyzeAlert(
-                        "APPLICATION_DOWN",
-                        application.getApplicationName(),
-                        details);
+                    String analysis = aiService.analyzeAlert(
+                            "APPLICATION_DOWN",
+                            application.getApplicationName(),
+                            details);
 
-                alert.setAiAnalysis(analysis);
+                    alert.setAiAnalysis(analysis);
 
-            } catch (Exception e) {
+                } catch (Exception e) {
+                    alert.setAiAnalysis(
+                            "AI analysis unavailable: " + e.getMessage());
+                }
+            } else {
                 alert.setAiAnalysis(
-                        "AI analysis unavailable: " + e.getMessage());
+                        "AI analysis unavailable: Ollama not configured. Set OLLAMA_BASE_URL to enable AI analysis.");
             }
         }
 

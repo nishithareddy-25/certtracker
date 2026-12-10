@@ -5,6 +5,7 @@ import com.certtracker.entity.MonitoredApi;
 import com.certtracker.repository.ApiAlertRepository;
 import com.certtracker.repository.MonitoredApiRepository;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -25,7 +26,7 @@ public class ApiMonitoringService {
     public ApiMonitoringService(
             MonitoredApiRepository apiRepository,
             ApiAlertRepository alertRepository,
-            AIService aiService,
+            @Autowired(required = false) AIService aiService,
             MonitoringHistoryService historyService) {
 
         this.apiRepository = apiRepository;
@@ -195,25 +196,30 @@ public class ApiMonitoringService {
 
         if ("DOWN".equals(alertType)) {
 
-            try {
-                String details
-                        = "API URL: " + api.getApiUrl()
-                        + ", HTTP Status: " + api.getHttpStatusCode()
-                        + ", Response Time: " + api.getResponseTime()
-                        + " ms, Error: " + api.getErrorMessage();
+            if (aiService != null) {
+                try {
+                    String details
+                            = "API URL: " + api.getApiUrl()
+                            + ", HTTP Status: " + api.getHttpStatusCode()
+                            + ", Response Time: " + api.getResponseTime()
+                            + " ms, Error: " + api.getErrorMessage();
 
-                String analysis = aiService.analyzeAlert(
-                        "API_DOWN",
-                        api.getApiName(),
-                        details
-                );
+                    String analysis = aiService.analyzeAlert(
+                            "API_DOWN",
+                            api.getApiName(),
+                            details
+                    );
 
-                alert.setAiAnalysis(analysis);
+                    alert.setAiAnalysis(analysis);
 
-            } catch (Exception e) {
+                } catch (Exception e) {
 
+                    alert.setAiAnalysis(
+                            "AI analysis unavailable: " + e.getMessage());
+                }
+            } else {
                 alert.setAiAnalysis(
-                        "AI analysis unavailable: " + e.getMessage());
+                        "AI analysis unavailable: Ollama not configured. Set OLLAMA_BASE_URL to enable AI analysis.");
             }
         }
 

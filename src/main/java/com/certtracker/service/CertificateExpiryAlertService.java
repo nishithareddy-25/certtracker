@@ -34,7 +34,7 @@ public class CertificateExpiryAlertService {
     @Autowired
     private SmsNotificationService smsService;
 
-    @Autowired
+    @Autowired(required = false)
     private AIService aiService;
 
     private String generateAIAnalysis(
@@ -42,20 +42,24 @@ public class CertificateExpiryAlertService {
             String certificateName,
             String details) {
 
-        try {
-            String analysis = aiService.analyzeAlert(
-                    "CERTIFICATE EXPIRY - " + alertLevel,
-                    certificateName,
-                    details
-            );
+        if (aiService != null) {
+            try {
+                String analysis = aiService.analyzeAlert(
+                        "CERTIFICATE EXPIRY - " + alertLevel,
+                        certificateName,
+                        details
+                );
 
-            return analysis != null && !analysis.isBlank()
-                    ? analysis
-                    : "AI analysis unavailable.";
+                return analysis != null && !analysis.isBlank()
+                        ? analysis
+                        : "AI analysis unavailable.";
 
-        } catch (Exception e) {
-            System.out.println("AI ANALYSIS FAILED: " + e.getMessage());
-            return "AI analysis unavailable. Please check manually.";
+            } catch (Exception e) {
+                System.out.println("AI ANALYSIS FAILED: " + e.getMessage());
+                return "AI analysis unavailable. Please check manually.";
+            }
+        } else {
+            return "AI analysis unavailable: Ollama not configured. Set OLLAMA_BASE_URL to enable AI analysis.";
         }
     }
 

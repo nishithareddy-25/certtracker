@@ -5,6 +5,7 @@ import com.certtracker.entity.EndpointAlert;
 import com.certtracker.repository.EndpointDeviceRepository;
 import com.certtracker.repository.EndpointAlertRepository;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.scheduling.annotation.Scheduled;
 
@@ -22,7 +23,7 @@ public class EndpointMonitoringService {
     public EndpointMonitoringService(
             EndpointDeviceRepository repository,
             EndpointAlertRepository alertRepository,
-            AIService aiService,
+            @Autowired(required = false) AIService aiService,
             EndpointSystemMetricsService metricsService) {
 
         this.repository = repository;
@@ -185,27 +186,32 @@ public class EndpointMonitoringService {
                 + " of " + usage + "%. Threshold: "
                 + (severity.equals("CRITICAL") ? "90%" : "75%"));
 
-        try {
-            String details
-                    = "Device Name: " + device.getDeviceName()
-                    + ", Employee: " + device.getEmployeeName()
-                    + ", Hostname: " + device.getHostname()
-                    + ", IP Address: " + device.getIpAddress()
-                    + ", Alert Type: " + alertType
-                    + ", Severity: " + severity
-                    + ", CPU Usage: " + device.getCpuUsage() + "%"
-                    + ", Memory Usage: " + device.getMemoryUsage() + "%"
-                    + ", Disk Usage: " + device.getDiskUsage() + "%"
-                    + ", Overall Status: " + device.getStatus();
+        if (aiService != null) {
+            try {
+                String details
+                        = "Device Name: " + device.getDeviceName()
+                        + ", Employee: " + device.getEmployeeName()
+                        + ", Hostname: " + device.getHostname()
+                        + ", IP Address: " + device.getIpAddress()
+                        + ", Alert Type: " + alertType
+                        + ", Severity: " + severity
+                        + ", CPU Usage: " + device.getCpuUsage() + "%"
+                        + ", Memory Usage: " + device.getMemoryUsage() + "%"
+                        + ", Disk Usage: " + device.getDiskUsage() + "%"
+                        + ", Overall Status: " + device.getStatus();
 
-            String analysis = aiService.analyzeAlert(
-                    alertType, device.getDeviceName(), details);
+                String analysis = aiService.analyzeAlert(
+                        alertType, device.getDeviceName(), details);
 
-            alert.setAiAnalysis(analysis);
+                alert.setAiAnalysis(analysis);
 
-        } catch (Exception e) {
+            } catch (Exception e) {
+                alert.setAiAnalysis(
+                        "AI analysis unavailable: " + e.getMessage());
+            }
+        } else {
             alert.setAiAnalysis(
-                    "AI analysis unavailable: " + e.getMessage());
+                    "AI analysis unavailable: Ollama not configured. Set OLLAMA_BASE_URL to enable AI analysis.");
         }
 
         alertRepository.save(alert);
