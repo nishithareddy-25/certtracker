@@ -2,8 +2,11 @@ package com.certtracker.service;
 
 import com.certtracker.entity.ServerAlert;
 import com.certtracker.entity.ServerMetric;
+import com.certtracker.entity.ServerMetricHistory;
 import com.certtracker.repository.ServerAlertRepository;
+import com.certtracker.repository.ServerMetricHistoryRepository;
 import com.certtracker.repository.ServerMetricRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import oshi.SystemInfo;
 import oshi.hardware.CentralProcessor;
@@ -15,7 +18,13 @@ import oshi.software.os.FileSystem;
 import oshi.software.os.OSFileStore;
 import oshi.software.os.OperatingSystem;
 
+import java.io.IOException;
+import java.net.HttpURLConnection;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.net.URL;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -26,8 +35,12 @@ public class ServerMonitoringService {
 
     private final ServerMetricRepository repository;
     private final ServerAlertRepository alertRepository;
+    private final ServerMetricHistoryRepository historyRepository;
     private final CloudWatchService cloudWatchService;
     private final AIService aiService;
+
+    @Value("${app.cloud-environment:false}")
+    private boolean cloudEnvironment;
 
     private final SystemInfo systemInfo = new SystemInfo();
     private long[] prevTicks = new long[CentralProcessor.TickType.values().length];
@@ -36,11 +49,13 @@ public class ServerMonitoringService {
     public ServerMonitoringService(
             ServerMetricRepository repository,
             ServerAlertRepository alertRepository,
+            ServerMetricHistoryRepository historyRepository,
             CloudWatchService cloudWatchService,
             AIService aiService) {
 
         this.repository = repository;
         this.alertRepository = alertRepository;
+        this.historyRepository = historyRepository;
         this.cloudWatchService = cloudWatchService;
         this.aiService = aiService;
     }
@@ -53,8 +68,59 @@ public class ServerMonitoringService {
         collectTelemetry(metric);
         metric.setLastChecked(LocalDateTime.now());
         ServerMetric savedMetric = repository.save(metric);
+        storeHistoricalMetrics(savedMetric);
         generateAlerts(savedMetric);
         return savedMetric;
+    }
+
+    private void storeHistoricalMetrics(ServerMetric metric) {
+        Instant now = Instant.now();
+        String instanceId = metric.getInstanceId();
+        String serverName = metric.getServerName();
+
+        if (instanceId == null || instanceId.isBlank()) {
+            return;
+        }
+
+        if (metric.getCpuUsage() != null) {
+            saveHistoryPoint(instanceId, serverName, "cpu_usage", metric.getCpuUsage(), now);
+        }
+        if (metric.getMemoryUsage() != null) {
+            saveHistoryPoint(instanceId, serverName, "memory_usage", metric.getMemoryUsage(), now);
+        }
+        if (metric.getDiskUsage() != null) {
+            saveHistoryPoint(instanceId, serverName, "disk_usage", metric.getDiskUsage(), now);
+        }
+        if (metric.getNetworkInKB() != null) {
+            saveHistoryPoint(instanceId, serverName, "network_in_kb", metric.getNetworkInKB(), now);
+        }
+        if (metric.getNetworkOutKB() != null) {
+            saveHistoryPoint(instanceId, serverName, "network_out_kb", metric.getNetworkOutKB(), now);
+        }
+        if (metric.getDiskReadOps() != null) {
+            saveHistoryPoint(instanceId, serverName, "disk_read_ops", metric.getDiskReadOps().doubleValue(), now);
+        }
+        if (metric.getDiskWriteOps() != null) {
+            saveHistoryPoint(instanceId, serverName, "disk_write_ops", metric.getDiskWriteOps().doubleValue(), now);
+        }
+        if (metric.getLatencyMs() != null) {
+            saveHistoryPoint(instanceId, serverName, "latency_ms", metric.getLatencyMs(), now);
+        }
+    }
+
+    private void saveHistoryPoint(String instanceId, String serverName, String metricName, Double value, Instant timestamp) {
+        try {
+            ServerMetricHistory history = new ServerMetricHistory();
+            history.setInstanceId(instanceId);
+            history.setServerName(serverName);
+            history.setMetricName(metricName);
+            history.setValue(value);
+            history.setTimestamp(timestamp);
+            historyRepository.save(history);
+        } catch (Exception e) {
+            // Log but don't fail the main operation
+            System.err.println("Failed to store historical metric: " + e.getMessage());
+        }
     }
 
     public ServerMetric refreshMetrics(Long id) {
@@ -93,6 +159,7 @@ public class ServerMonitoringService {
 
         updateStatus(existing);
         ServerMetric saved = repository.save(existing);
+        storeHistoricalMetrics(saved);
         generateAlerts(saved);
         return saved;
     }
@@ -133,6 +200,14 @@ public class ServerMonitoringService {
                 "status", m.getStatus() != null ? m.getStatus() : "UNKNOWN",
                 "diagnosis", diagnosis
         );
+    }
+
+    public List<ServerMetricHistory> getMetricHistory(String instanceId, String metricName, Instant since) {
+        return historyRepository.findByInstanceIdAndMetricNameAndTimestampAfter(instanceId, metricName, since);
+    }
+
+    public List<ServerMetricHistory> getAllMetricHistory(String instanceId, Instant since) {
+        return historyRepository.findByInstanceIdAndTimestampAfter(instanceId, since);
     }
 
     private void collectTelemetry(ServerMetric metric) {
@@ -183,7 +258,7 @@ public class ServerMonitoringService {
 
         try {
             long start = System.currentTimeMillis();
-            boolean reachable = InetAddress.getByName(target).isReachable(1800);
+            boolean reachable = checkReachability(target);
             double latency = Math.max(1.0, System.currentTimeMillis() - start);
 
             if (reachable) {
@@ -202,6 +277,95 @@ public class ServerMonitoringService {
             }
         } catch (Exception e) {
             markServerDown(metric);
+        }
+    }
+
+    private boolean checkReachability(String host) {
+        if (host == null || host.isBlank()) {
+            return false;
+        }
+
+        host = host.trim();
+        int timeoutMs = 1800;
+
+        if (isLocalhost(host)) {
+            return true;
+        }
+
+        if (isPrivateIP(host)) {
+            if (cloudEnvironment) {
+                // In cloud environment, private IPs are not reachable
+                // Return false but don't mark as DOWN - let agent-based reporting handle it
+                return false;
+            }
+            return checkTcpPort(host, 22, timeoutMs);
+        }
+
+        boolean icmpReachable = checkIcmp(host, timeoutMs);
+        if (icmpReachable) {
+            return true;
+        }
+
+        return checkTcpPort(host, 22, timeoutMs) || checkTcpPort(host, 80, timeoutMs) || checkHttpPort(host, timeoutMs);
+    }
+
+    private boolean isLocalhost(String host) {
+        return "127.0.0.1".equals(host) ||
+               "localhost".equalsIgnoreCase(host) ||
+               "::1".equals(host) ||
+               host.startsWith("127.");
+    }
+
+    private boolean isPrivateIP(String host) {
+        try {
+            InetAddress address = InetAddress.getByName(host);
+            return address.isSiteLocalAddress() || address.isLoopbackAddress() || address.isLinkLocalAddress();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private boolean checkIcmp(String host, int timeoutMs) {
+        try {
+            InetAddress address = InetAddress.getByName(host);
+            return address.isReachable(timeoutMs);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private boolean checkTcpPort(String host, int port, int timeoutMs) {
+        try (Socket socket = new Socket()) {
+            socket.connect(new InetSocketAddress(host, port), timeoutMs);
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private boolean checkHttpPort(String host, int timeoutMs) {
+        try {
+            URL url = new URL("http://" + host);
+            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+            connection.setConnectTimeout(timeoutMs);
+            connection.setReadTimeout(timeoutMs);
+            connection.setRequestMethod("HEAD");
+            connection.setInstanceFollowRedirects(true);
+            int responseCode = connection.getResponseCode();
+            return responseCode >= 200 && responseCode < 500;
+        } catch (Exception e) {
+            try {
+                URL url = new URL("https://" + host);
+                HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+                connection.setConnectTimeout(timeoutMs);
+                connection.setReadTimeout(timeoutMs);
+                connection.setRequestMethod("HEAD");
+                connection.setInstanceFollowRedirects(true);
+                int responseCode = connection.getResponseCode();
+                return responseCode >= 200 && responseCode < 500;
+            } catch (Exception ex) {
+                return false;
+            }
         }
     }
 
@@ -272,7 +436,7 @@ public class ServerMonitoringService {
         metric.setStatus("DOWN");
     }
 
-    private void updateStatus(ServerMetric metric) {
+    public void updateStatus(ServerMetric metric) {
         Double cpu = metric.getCpuUsage();
         Double memory = metric.getMemoryUsage();
         Double disk = metric.getDiskUsage();

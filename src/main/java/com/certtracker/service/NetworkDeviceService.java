@@ -5,10 +5,16 @@ import com.certtracker.entity.NetworkAlert;
 import com.certtracker.repository.NetworkDeviceRepository;
 import com.certtracker.repository.NetworkAlertRepository;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.scheduling.annotation.Scheduled;
 
+import java.io.IOException;
+import java.net.HttpURLConnection;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.net.URL;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -20,6 +26,9 @@ public class NetworkDeviceService {
     private final AIService aiService;
     private final MonitoringHistoryService historyService;
     private final EmailNotificationService emailService;
+
+    @Value("${app.cloud-environment:false}")
+    private boolean cloudEnvironment;
 
     public NetworkDeviceService(
             NetworkDeviceRepository repository,
@@ -80,16 +89,11 @@ public class NetworkDeviceService {
         long startTime = System.currentTimeMillis();
 
         try {
-            InetAddress address
-                    = InetAddress.getByName(device.getIpAddress());
+            ReachabilityResult result = checkReachabilityWithDetails(device.getIpAddress(), device.getDeviceType());
+            long responseTime = System.currentTimeMillis() - startTime;
 
-            boolean reachable = address.isReachable(3000);
-
-            long responseTime
-                    = System.currentTimeMillis() - startTime;
-
-            device.setStatus(reachable ? "UP" : "DOWN");
-            device.setResponseTime(reachable ? responseTime : null);
+            device.setStatus(result.status());
+            device.setResponseTime(result.reachable() ? responseTime : null);
 
         } catch (Exception e) {
             device.setStatus("DOWN");
@@ -135,6 +139,115 @@ public class NetworkDeviceService {
         return savedDevice;
     }
 
+    private record ReachabilityResult(boolean reachable, String status) {}
+
+    private ReachabilityResult checkReachabilityWithDetails(String ipAddress, String deviceType) {
+        if (ipAddress == null || ipAddress.isBlank()) {
+            return new ReachabilityResult(false, "DOWN");
+        }
+
+        String host = ipAddress.trim();
+        int timeoutMs = 3000;
+
+        if (isLocalhost(host)) {
+            return new ReachabilityResult(true, "UP");
+        }
+
+        boolean isPrivate = isPrivateIP(host);
+
+        if (isPrivate && cloudEnvironment) {
+            // In cloud environment (Railway), private IPs are not reachable
+            // Return a special status instead of DOWN to avoid false alerts
+            return new ReachabilityResult(false, "UNREACHABLE_FROM_CLOUD");
+        }
+
+        if (isPrivate) {
+            boolean reachable = checkTcpPort(host, getDefaultPort(deviceType), timeoutMs);
+            return new ReachabilityResult(reachable, reachable ? "UP" : "DOWN");
+        }
+
+        boolean icmpReachable = checkIcmp(host, timeoutMs);
+        if (icmpReachable) {
+            return new ReachabilityResult(true, "UP");
+        }
+
+        boolean tcpReachable = checkTcpPort(host, getDefaultPort(deviceType), timeoutMs) ||
+                               checkTcpPort(host, 80, timeoutMs) ||
+                               checkHttpPort(host, timeoutMs);
+
+        return new ReachabilityResult(tcpReachable, tcpReachable ? "UP" : "DOWN");
+    }
+
+    private boolean isLocalhost(String host) {
+        return "127.0.0.1".equals(host) ||
+               "localhost".equalsIgnoreCase(host) ||
+               "::1".equals(host) ||
+               host.startsWith("127.");
+    }
+
+    private boolean isPrivateIP(String host) {
+        try {
+            InetAddress address = InetAddress.getByName(host);
+            return address.isSiteLocalAddress() || address.isLoopbackAddress() || address.isLinkLocalAddress();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private int getDefaultPort(String deviceType) {
+        if (deviceType == null) return 80;
+        return switch (deviceType.toUpperCase()) {
+            case "ROUTER", "SWITCH", "FIREWALL" -> 22;
+            case "SERVER" -> 22;
+            case "COMPUTER" -> 3389;
+            default -> 80;
+        };
+    }
+
+    private boolean checkIcmp(String host, int timeoutMs) {
+        try {
+            InetAddress address = InetAddress.getByName(host);
+            return address.isReachable(timeoutMs);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private boolean checkTcpPort(String host, int port, int timeoutMs) {
+        try (Socket socket = new Socket()) {
+            socket.connect(new InetSocketAddress(host, port), timeoutMs);
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private boolean checkHttpPort(String host, int timeoutMs) {
+        try {
+            URL url = new URL("http://" + host);
+            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+            connection.setConnectTimeout(timeoutMs);
+            connection.setReadTimeout(timeoutMs);
+            connection.setRequestMethod("HEAD");
+            connection.setInstanceFollowRedirects(true);
+            int responseCode = connection.getResponseCode();
+            return responseCode >= 200 && responseCode < 500;
+        } catch (Exception e) {
+            try {
+                URL url = new URL("https://" + host);
+                HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+                connection.setConnectTimeout(timeoutMs);
+                connection.setReadTimeout(timeoutMs);
+                connection.setRequestMethod("HEAD");
+                connection.setInstanceFollowRedirects(true);
+                int responseCode = connection.getResponseCode();
+                return responseCode >= 200 && responseCode < 500;
+            } catch (Exception ex) {
+                return false;
+            }
+        }
+    }
+
     private void createAlert(
             NetworkDevice device,
             String alertType,
@@ -167,7 +280,8 @@ public class NetworkDeviceService {
 
             } catch (Exception e) {
                 alert.setAiAnalysis(
-                        "AI analysis is currently unavailable.");
+                        "AI analysis is currently unavailable."
+                );
 
                 System.out.println(
                         "Network AI analysis failed: "
@@ -178,7 +292,6 @@ public class NetworkDeviceService {
 
         NetworkAlert savedAlert = alertRepository.save(alert);
 
-        // Send email notification
         String recipient = device.getNotificationEmail();
 
         if (recipient != null && !recipient.trim().isEmpty()) {

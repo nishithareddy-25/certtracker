@@ -447,10 +447,7 @@
     </div>
 
     <script>
-        const isLiveServer = ["5500", "5501"].includes(window.location.port);
-        window.UMS_BASE_URL = window.UMS_BASE_URL || (
-            isLiveServer ? "http://localhost:8080" : window.location.origin
-        );
+        window.UMS_BASE_URL = window.UMS_BASE_URL || window.location.origin;
 
         let allAlerts = [];
         let dismissedOverlayKey = null;

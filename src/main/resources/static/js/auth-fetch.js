@@ -1,6 +1,5 @@
 (function () {
-    const isLiveServer = window.location.port === "5500" || window.location.port === "5501";
-    const baseUrl = isLiveServer ? "http://localhost:8080" : window.location.origin;
+    const baseUrl = window.location.origin;
     window.UMS_BASE_URL = baseUrl;
 
     const nativeFetch = window.fetch.bind(window);

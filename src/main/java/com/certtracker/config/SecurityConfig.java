@@ -105,6 +105,9 @@ public class SecurityConfig {
                                 "/api/monitored-apis/*"
                         ).permitAll()
 
+                        // Telemetry ingestion endpoint - allow unauthenticated POST for agent metrics
+                        .requestMatchers(HttpMethod.POST, "/api/v1/metrics", "/api/v1/metrics/agent").permitAll()
+
                         // Mutating operations require non-VIEWER authenticated roles
                         .requestMatchers(HttpMethod.POST,
                                 "/api/resources/**",

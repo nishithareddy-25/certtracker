@@ -1139,9 +1139,7 @@
     </main>
 
     <script>
-        const API_ORIGIN = (window.location.port === "5500" || window.location.port === "5501")
-            ? "http://localhost:8080"
-            : window.location.origin;
+        const API_ORIGIN = window.location.origin;
         const AUTH_API = API_ORIGIN + "/api/auth";
         const captchaCodes = { register: "", login: "" };
         let activeLoginEmail = "";

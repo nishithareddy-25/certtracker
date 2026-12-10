@@ -7,10 +7,16 @@ import com.certtracker.repository.ServerAlertRepository;
 import com.certtracker.repository.ServerNodeRepository;
 import com.certtracker.service.ServerMonitoringService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
+import java.net.HttpURLConnection;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.net.URL;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -28,6 +34,9 @@ public class ServerController {
 
     @Autowired
     private ServerMonitoringService serverMonitoringService;
+
+    @Value("${app.cloud-environment:false}")
+    private boolean cloudEnvironment;
 
     @GetMapping
     public List<ServerNode> getAllServers() {
@@ -77,19 +86,11 @@ public class ServerController {
 
     private void probeAndComputeMetrics(ServerNode srv) {
         srv.setLastChecked(LocalDateTime.now());
+        String host = srv.getIpAddress();
         boolean reachable = true;
 
-        try {
-            String host = srv.getIpAddress();
-            if (host != null && !host.isBlank()) {
-                reachable = InetAddress.getByName(host.trim()).isReachable(2000);
-            }
-        } catch (Exception e) {
-            reachable = false;
-        }
-
-        if ("127.0.0.1".equals(srv.getIpAddress()) || "localhost".equalsIgnoreCase(srv.getIpAddress())) {
-            reachable = true;
+        if (host != null && !host.isBlank()) {
+            reachable = checkReachability(host.trim());
         }
 
         if (!reachable) {
@@ -104,7 +105,7 @@ public class ServerController {
                     "SERVER_OFFLINE",
                     "CRITICAL",
                     "Server " + srv.getHostname() + " (" + srv.getIpAddress() + ") is unreachable.",
-                    "Root Cause: ICMP/TCP heartbeat failed after 2000ms. Action: Check VM power state, firewall rules, and network interface."
+                    "Root Cause: ICMP/TCP/HTTP heartbeat failed. Action: Check VM power state, firewall rules, and network interface."
             );
             return;
         }
@@ -155,6 +156,92 @@ public class ServerController {
             );
         } else {
             srv.setStatus("HEALTHY");
+        }
+    }
+
+    private boolean checkReachability(String host) {
+        if (host == null || host.isBlank()) {
+            return false;
+        }
+
+        int timeoutMs = 2000;
+
+        if (isLocalhost(host)) {
+            return true;
+        }
+
+        if (isPrivateIP(host)) {
+            if (cloudEnvironment) {
+                return false;
+            }
+            return checkTcpPort(host, 22, timeoutMs);
+        }
+
+        boolean icmpReachable = checkIcmp(host, timeoutMs);
+        if (icmpReachable) {
+            return true;
+        }
+
+        return checkTcpPort(host, 22, timeoutMs) || checkTcpPort(host, 80, timeoutMs) || checkHttpPort(host, timeoutMs);
+    }
+
+    private boolean isLocalhost(String host) {
+        return "127.0.0.1".equals(host) ||
+               "localhost".equalsIgnoreCase(host) ||
+               "::1".equals(host) ||
+               host.startsWith("127.");
+    }
+
+    private boolean isPrivateIP(String host) {
+        try {
+            InetAddress address = InetAddress.getByName(host);
+            return address.isSiteLocalAddress() || address.isLoopbackAddress() || address.isLinkLocalAddress();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private boolean checkIcmp(String host, int timeoutMs) {
+        try {
+            InetAddress address = InetAddress.getByName(host);
+            return address.isReachable(timeoutMs);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private boolean checkTcpPort(String host, int port, int timeoutMs) {
+        try (Socket socket = new Socket()) {
+            socket.connect(new InetSocketAddress(host, port), timeoutMs);
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private boolean checkHttpPort(String host, int timeoutMs) {
+        try {
+            URL url = new URL("http://" + host);
+            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+            connection.setConnectTimeout(timeoutMs);
+            connection.setReadTimeout(timeoutMs);
+            connection.setRequestMethod("HEAD");
+            connection.setInstanceFollowRedirects(true);
+            int responseCode = connection.getResponseCode();
+            return responseCode >= 200 && responseCode < 500;
+        } catch (Exception e) {
+            try {
+                URL url = new URL("https://" + host);
+                HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+                connection.setConnectTimeout(timeoutMs);
+                connection.setReadTimeout(timeoutMs);
+                connection.setRequestMethod("HEAD");
+                connection.setInstanceFollowRedirects(true);
+                int responseCode = connection.getResponseCode();
+                return responseCode >= 200 && responseCode < 500;
+            } catch (Exception ex) {
+                return false;
+            }
         }
     }
 

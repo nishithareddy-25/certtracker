@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CertTracker — Unified Certificate Expiry Monitoring</title>
+    <meta name="description"
+        content="CertTracker is a unified certificate expiry monitoring platform. Track SSL/TLS certificate lifecycles, receive expiry alerts, and manage renewals across your infrastructure.">
+    <meta name="keywords"
+        content="certificate monitoring, SSL expiry, certificate lifecycle, expiry alerts, cert tracker">
+    <meta property="og:title" content="CertTracker — Unified Certificate Expiry Monitoring">
+    <meta property="og:description"
+        content="Track SSL/TLS certificate lifecycles, receive expiry alerts, and manage renewals across your infrastructure.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="# Remove old static-site folder">
+
+    <meta name="google-site-verification: googlec3bfcddc472f54a0.html" />
+
+
+    <link rel="icon" href="data:,">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(180deg, #f3ebff 0%, #ffffff 100%);
+            color: #1e1035;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .wrap {
+            max-width: 800px;
+            text-align: center;
+            padding: 40px 28px;
+            border-radius: 24px;
+            background: #ffffff;
+            border: 1px solid #e2d4fa;
+            box-shadow: 0 24px 60px rgba(91, 33, 182, 0.08);
+        }
+
+        .badge {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: #5b21b6;
+            background: #f3e8ff;
+            border: 1px solid #d8b4fe;
+            padding: 4px 14px;
+            border-radius: 999px;
+            margin-bottom: 16px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.4px;
+            margin-bottom: 12px;
+            color: #1e1035;
+        }
+
+        p.lead {
+            font-size: 1.05rem;
+            line-height: 1.6;
+            color: #5b467a;
+            margin-bottom: 28px;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 32px;
+            text-align: left;
+        }
+
+        .feature {
+            padding: 18px 20px;
+            border: 1px solid #e2d4fa;
+            border-radius: 16px;
+            background: #f8f5ff;
+        }
+
+        .feature h3 {
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #1e1035;
+            margin-bottom: 6px;
+        }
+
+        .feature p {
+            font-size: 0.88rem;
+            color: #5b467a;
+            line-height: 1.5;
+        }
+
+        .cta {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.2s ease;
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #7c3aed, #5b21b6);
+            color: #ffffff;
+            box-shadow: 0 8px 24px rgba(124, 58, 237, 0.28);
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.05);
+        }
+
+        .btn-outline {
+            background: #ffffff;
+            color: #5b21b6;
+            border: 1px solid #d8b4fe;
+        }
+
+        .btn-outline:hover {
+            background: #f3e8ff;
+        }
+
+        .footer {
+            font-size: 0.8rem;
+            color: #7c6999;
+            border-top: 1px solid #e2d4fa;
+            padding-top: 20px;
+        }
+
+        .footer a {
+            color: #5b21b6;
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="wrap" aria-label="CertTracker public landing page">
+        <span class="badge">Certificate Monitoring</span>
+        <h1>CertTracker</h1>
+        <p class="lead">Unified monitoring for SSL/TLS certificate lifecycles. Track expiry dates, receive timely
+            alerts, and coordinate renewals across your infrastructure—all from one place.</p>
+        <div class="features">
+            <div class="feature">
+                <h3>Expiry Tracking</h3>
+                <p>Monitor certificate expiration dates with day-count indicators and status badges (Valid, Warning,
+                    Urgent, Critical, Expired).</p>
+            </div>
+            <div class="feature">
+                <h3>Expiry Alerts</h3>
+                <p>Receive email notifications at 30, 15, 7, and 3 days before expiry, plus last-date alerts when a
+                    certificate reaches its final day.</p>
+            </div>
+            <div class="feature">
+                <h3>Alert Acknowledgment</h3>
+                <p>Acknowledge and track alert status through a protected dashboard, with escalation paths for
+                    unacknowledged items.</p>
+            </div>
+        </div>
+        <div class="cta">
+            <a href="/login.html" class="btn btn-primary">Sign In to Dashboard</a>
+            <a href="#" class="btn btn-outline">Learn More</a>
+        </div>
+        <div class="footer">
+            &copy; 2026 CertTracker &bull; Unified Monitoring System &bull;
+            <a href="/login.html">Operator Sign-In</a>
+        </div>
+    </main>
+</body>
+
+</html>
