@@ -170,7 +170,16 @@ public class AuthController {
         String email = rawEmail.trim().toLowerCase();
         UserAccount user = userRepository.findByEmail(email).orElse(null);
 
-        if (user == null || !passwordEncoder.matches(password, user.getPassword())) {
+        if (user == null) {
+            System.out.println("LOGIN DEBUG: User not found for email: " + email);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(msg("Invalid email or password."));
+        }
+
+        boolean passwordMatch = passwordEncoder.matches(password, user.getPassword());
+        System.out.println("LOGIN DEBUG: Email=" + email + ", passwordMatch=" + passwordMatch + ", storedHash=" + user.getPassword().substring(0, 20) + "...");
+
+        if (!passwordMatch) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(msg("Invalid email or password."));
         }

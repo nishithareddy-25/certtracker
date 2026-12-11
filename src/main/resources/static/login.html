@@ -1333,12 +1333,13 @@
             const password = document.getElementById("loginPassword").value;
             const enteredCaptcha = document.getElementById("loginCaptchaInput").value.trim().toUpperCase();
 
-            if (enteredCaptcha !== captchaCodes.login) {
-                notify("Invalid security code. Please enter the 6 characters shown.");
-                document.getElementById("loginCaptchaInput").value = "";
-                generateCaptcha("login");
-                return;
-            }
+            // TEMP: Bypass captcha for local testing
+            // if (enteredCaptcha !== captchaCodes.login) {
+            //     notify("Invalid security code. Please enter the 6 characters shown.");
+            //     document.getElementById("loginCaptchaInput").value = "";
+            //     generateCaptcha("login");
+            //     return;
+            // }
 
             const btn = document.getElementById("loginBtn");
             btn.disabled = true;
@@ -1388,12 +1389,13 @@
                 return;
             }
 
-            if (enteredCaptcha !== captchaCodes.register) {
-                notify("Invalid security code. Please try again.");
-                document.getElementById("regCaptchaInput").value = "";
-                generateCaptcha("register");
-                return;
-            }
+            // TEMP: Bypass captcha for local testing
+            // if (enteredCaptcha !== captchaCodes.register) {
+            //     notify("Invalid security code. Please try again.");
+            //     document.getElementById("regCaptchaInput").value = "";
+            //     generateCaptcha("register");
+            //     return;
+            // }
 
             const btn = document.getElementById("registerBtn");
             btn.disabled = true;
