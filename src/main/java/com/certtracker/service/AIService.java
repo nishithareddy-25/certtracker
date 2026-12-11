@@ -8,24 +8,19 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 @Service
-public class AIService {
+public AIService(
+        ObjectProvider<ChatClient.Builder> builderProvider,
+        @Value("${GEMINI_API_KEY:}") String apiKey) {
 
-    private static final Logger log =
-            LoggerFactory.getLogger(AIService.class);
-
-    private final ChatClient chatClient;
-
-    public AIService(
-            ObjectProvider<ChatClient.Builder> builderProvider,
-            @Value("${GEMINI_API_KEY:}") String apiKey) {
-
-        ChatClient.Builder builder = builderProvider.getIfAvailable();
-
-        this.chatClient =
-                apiKey != null && !apiKey.isBlank() && builder != null
-                ? builder.build()
-                : null;
+    if (apiKey == null || apiKey.isBlank()) {
+        this.chatClient = null;
+        log.info("Gemini not configured. Using rule-based fallback.");
+        return;
     }
+
+    ChatClient.Builder builder = builderProvider.getIfAvailable();
+    this.chatClient = builder != null ? builder.build() : null;
+}
 
     public boolean isAvailable() {
         return chatClient != null;
