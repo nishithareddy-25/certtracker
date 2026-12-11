@@ -1,141 +1,193 @@
 package com.certtracker.service;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
-@ConditionalOnProperty(name = "spring.ai.ollama.base-url", matchIfMissing = false)
 public class AIService {
 
+    private static final Logger log =
+            LoggerFactory.getLogger(AIService.class);
+
     private final ChatClient chatClient;
-    private final boolean available;
 
-    public AIService(ChatClient.Builder chatClientBuilder) {
-        this.chatClient = chatClientBuilder.build();
-        this.available = true;
-    }
+    public AIService(
+            ObjectProvider<ChatClient.Builder> builderProvider,
+            @Value("${GEMINI_API_KEY:}") String apiKey) {
 
-    public AIService() {
-        this.chatClient = null;
-        this.available = false;
+        ChatClient.Builder builder = builderProvider.getIfAvailable();
+
+        this.chatClient =
+                apiKey != null && !apiKey.isBlank() && builder != null
+                ? builder.build()
+                : null;
     }
 
     public boolean isAvailable() {
-        return available && chatClient != null;
+        return chatClient != null;
     }
 
     public String generateResponse(String prompt) {
+
         if (!isAvailable()) {
-            return "AI service is not configured. Please set up Ollama (spring.ai.ollama.base-url) to enable AI features.";
+            return "Gemini AI is not configured. Check GEMINI_API_KEY.";
         }
+
         try {
             return chatClient.prompt()
+                    .system("""
+                        You are CertTracker AI, an IT infrastructure
+                        monitoring assistant.
+
+                        Provide technically accurate, practical
+                        and easy-to-understand answers.
+                        Never invent monitoring measurements.
+                        """)
                     .user(prompt)
                     .call()
                     .content();
+
         } catch (Exception e) {
-            return "AI analysis failed: " + e.getMessage() + ". Check if Ollama is running and accessible.";
+            log.warn("Gemini request failed", e);
+            return "Gemini AI is temporarily unavailable. "
+                    + "Please check the backend configuration.";
         }
     }
 
-    public String analyzeAlert(String alertType, String resourceName,
+    public String analyzeAlert(
+            String alertType,
+            String resourceName,
             String details) {
 
         if (!isAvailable()) {
-            return generateFallbackAnalysis(alertType, resourceName, details);
+            return generateFallbackAnalysis(
+                    alertType, resourceName, details);
         }
 
         String prompt = """
-                You are an AI assistant for a Unified IT Monitoring System.
-
-                Analyze the following monitoring alert.
+                Analyze this infrastructure monitoring alert.
 
                 Alert Type: %s
-                Resource Name: %s
+                Resource: %s
                 Details: %s
 
-                Give your response in this format:
+                Provide the following:
 
-                1. Possible Cause
+                1. Possible Root Cause
                 2. Risk Level (LOW, MEDIUM, HIGH, CRITICAL)
-                3. Impact
-                4. Recommended Solution
+                3. Potential Impact
+                4. Recommended Corrective Actions
                 5. Prevention Steps
 
-                Use simple and clear language.
-                Do not assume facts that are not provided.
+                Rules:
+                - Use only the supplied information.
+                - Do not invent measurements.
+                - Distinguish confirmed facts from possibilities.
+                - Give actionable technical recommendations.
+                - Use clear professional language.
                 """.formatted(alertType, resourceName, details);
 
         try {
             return chatClient.prompt()
+                    .system("""
+                        You are CertTracker AI, an expert IT
+                        infrastructure monitoring analyst.
+                        """)
                     .user(prompt)
                     .call()
                     .content();
+
         } catch (Exception e) {
-            return generateFallbackAnalysis(alertType, resourceName, details) + "\n\n(Note: Ollama error: " + e.getMessage() + ")";
+            log.warn("Gemini alert analysis failed", e);
+
+            return generateFallbackAnalysis(
+                    alertType, resourceName, details)
+                    + "\n\nGemini is temporarily unavailable.";
         }
     }
 
-    private String generateFallbackAnalysis(String alertType, String resourceName, String details) {
-        StringBuilder analysis = new StringBuilder();
-        analysis.append("=== AUTOMATED FALLBACK ANALYSIS (Ollama not configured) ===\n\n");
-        analysis.append("Resource: ").append(resourceName).append("\n");
-        analysis.append("Alert Type: ").append(alertType).append("\n\n");
+    private String generateFallbackAnalysis(
+            String alertType,
+            String resourceName,
+            String details) {
+
+        String analysis;
 
         switch (alertType.toUpperCase()) {
-            case "CPU_USAGE", "HIGH_RESOURCE_SATURATION" -> {
-                analysis.append("1. Possible Cause: High CPU utilization detected. Common causes include runaway processes, insufficient capacity, or application bugs.\n");
-                analysis.append("2. Risk Level: HIGH\n");
-                analysis.append("3. Impact: System responsiveness degraded, potential service delays or timeouts.\n");
-                analysis.append("4. Recommended Solution: Identify top CPU consumers (top/htop/taskmgr), optimize code, or scale horizontally.\n");
-                analysis.append("5. Prevention Steps: Set up CPU alerts at 70%, implement auto-scaling, profile application regularly.\n");
-            }
-            case "MEMORY_USAGE" -> {
-                analysis.append("1. Possible Cause: Memory pressure from memory leaks, large datasets, or insufficient heap/physical RAM.\n");
-                analysis.append("2. Risk Level: HIGH\n");
-                analysis.append("3. Impact: Swapping/thrashing, OOM kills, application crashes.\n");
-                analysis.append("4. Recommended Solution: Check for memory leaks, increase heap/RAM, optimize data structures.\n");
-                analysis.append("5. Prevention Steps: Monitor memory trends, set alerts at 75%, enable heap dumps on OOM.\n");
-            }
-            case "DISK_USAGE" -> {
-                analysis.append("1. Possible Cause: Disk filling up due to logs, temporary files, database growth, or lack of rotation.\n");
-                analysis.append("2. Risk Level: CRITICAL\n");
-                analysis.append("3. Impact: Write failures, database corruption, service outages.\n");
-                analysis.append("4. Recommended Solution: Clean old logs, rotate logs, archive data, expand volume.\n");
-                analysis.append("5. Prevention Steps: Enable log rotation, monitor disk at 70%, set up automated cleanup.\n");
-            }
-            case "SERVER_DOWN", "NETWORK DEVICE DOWN" -> {
-                analysis.append("1. Possible Cause: Host powered off, network partition, firewall blocking, or agent/collector failure.\n");
-                analysis.append("2. Risk Level: CRITICAL\n");
-                analysis.append("3. Impact: Complete loss of visibility and service availability for this resource.\n");
-                analysis.append("4. Recommended Solution: Verify power/network, check firewall rules, restart agent/collector.\n");
-                analysis.append("5. Prevention Steps: Enable redundant monitoring, configure heartbeat alerts, use multiple check paths.\n");
-            }
-            case "RECOVERY" -> {
-                analysis.append("1. Possible Cause: Host/network restored after outage.\n");
-                analysis.append("2. Risk Level: LOW\n");
-                analysis.append("3. Impact: Service restored, monitoring resumed.\n");
-                analysis.append("4. Recommended Solution: Verify metrics are reporting normally, check for data gaps.\n");
-                analysis.append("5. Prevention Steps: Investigate root cause of prior outage to prevent recurrence.\n");
-            }
-            case "HEALTH_CHECK" -> {
-                analysis.append("1. Possible Cause: Routine health check assessment.\n");
-                analysis.append("2. Risk Level: LOW\n");
-                analysis.append("3. Impact: Informational - system operating within expected parameters.\n");
-                analysis.append("4. Recommended Solution: No action required if metrics are normal.\n");
-                analysis.append("5. Prevention Steps: Continue regular monitoring.\n");
-            }
-            default -> {
-                analysis.append("1. Possible Cause: ").append(details).append("\n");
-                analysis.append("2. Risk Level: MEDIUM\n");
-                analysis.append("3. Impact: Depends on specific alert context.\n");
-                analysis.append("4. Recommended Solution: Investigate the specific alert details.\n");
-                analysis.append("5. Prevention Steps: Configure Ollama for detailed AI analysis.\n");
-            }
+
+            case "CPU_USAGE", "HIGH_RESOURCE_SATURATION" ->
+                analysis = """
+                    Possible Cause: High processor utilization.
+                    Risk Level: HIGH
+                    Impact: Reduced system responsiveness.
+                    Recommended Solution: Inspect CPU-consuming processes.
+                    Prevention: Configure CPU utilization alerts.
+                    """;
+
+            case "MEMORY_USAGE" ->
+                analysis = """
+                    Possible Cause: High memory consumption.
+                    Risk Level: HIGH
+                    Impact: Application slowdown or memory exhaustion.
+                    Recommended Solution: Investigate memory-consuming processes.
+                    Prevention: Monitor memory utilization trends.
+                    """;
+
+            case "DISK_USAGE" ->
+                analysis = """
+                    Possible Cause: Storage capacity nearing its limit.
+                    Risk Level: CRITICAL
+                    Impact: Potential write failures.
+                    Recommended Solution: Investigate disk consumption.
+                    Prevention: Configure disk capacity alerts.
+                    """;
+
+            case "SERVER_DOWN", "NETWORK DEVICE DOWN",
+                 "NETWORK_DEVICE_DOWN" ->
+                analysis = """
+                    Possible Cause: Network interruption or unavailable host.
+                    Risk Level: CRITICAL
+                    Impact: Loss of monitoring visibility.
+                    Recommended Solution: Verify connectivity and host availability.
+                    Prevention: Configure heartbeat monitoring.
+                    """;
+
+            case "RECOVERY" ->
+                analysis = """
+                    Possible Cause: Resource recovered after an outage.
+                    Risk Level: LOW
+                    Impact: Monitoring availability restored.
+                    Recommended Solution: Verify normal operation.
+                    Prevention: Investigate the original outage.
+                    """;
+
+            default ->
+                analysis = """
+                    Possible Cause: Requires further investigation.
+                    Risk Level: MEDIUM
+                    Impact: Depends on the affected resource.
+                    Recommended Solution: Inspect the supplied alert details.
+                    Prevention: Configure appropriate monitoring thresholds.
+                    """;
         }
 
-        analysis.append("\n--- To enable detailed AI analysis, set OLLAMA_BASE_URL environment variable ---");
-        return analysis.toString();
+        return """
+                AUTOMATED FALLBACK ANALYSIS
+
+                Resource: %s
+                Alert Type: %s
+
+                %s
+
+                Additional Details:
+                %s
+
+                Note: This is rule-based analysis, not Gemini-generated output.
+                """.formatted(
+                resourceName, alertType, analysis, details);
     }
 }
