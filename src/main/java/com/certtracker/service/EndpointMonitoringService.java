@@ -2,33 +2,49 @@ package com.certtracker.service;
 
 import com.certtracker.entity.EndpointDevice;
 import com.certtracker.entity.EndpointAlert;
+import com.certtracker.entity.NetworkDevice;
+import com.certtracker.entity.ServerMetric;
 import com.certtracker.repository.EndpointDeviceRepository;
 import com.certtracker.repository.EndpointAlertRepository;
+import com.certtracker.repository.NetworkDeviceRepository;
+import com.certtracker.repository.ServerMetricRepository;
+import com.certtracker.service.ServerMonitoringService;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class EndpointMonitoringService {
 
     private final EndpointDeviceRepository repository;
     private final EndpointAlertRepository alertRepository;
+    private final ServerMetricRepository serverMetricRepository;
+    private final NetworkDeviceRepository networkDeviceRepository;
+    private final ServerMonitoringService serverMonitoringService;
     private final AIService aiService;
     private final EndpointSystemMetricsService metricsService;
 
     public EndpointMonitoringService(
             EndpointDeviceRepository repository,
             EndpointAlertRepository alertRepository,
+            ServerMetricRepository serverMetricRepository,
+            NetworkDeviceRepository networkDeviceRepository,
+            ServerMonitoringService serverMonitoringService,
             @Autowired(required = false) AIService aiService,
             EndpointSystemMetricsService metricsService) {
 
         this.repository = repository;
         this.alertRepository = alertRepository;
+        this.serverMetricRepository = serverMetricRepository;
+        this.networkDeviceRepository = networkDeviceRepository;
+        this.serverMonitoringService = serverMonitoringService;
         this.aiService = aiService;
         this.metricsService = metricsService;
     }
@@ -46,6 +62,9 @@ public class EndpointMonitoringService {
         updateStatus(device);
         EndpointDevice saved = repository.save(device);
         generateAlerts(saved);
+        // Auto-sync: Create corresponding ServerMetric and NetworkDevice
+        syncServerMetric(saved);
+        syncNetworkDevice(saved);
         return saved;
     }
 
@@ -74,6 +93,9 @@ public class EndpointMonitoringService {
 
         EndpointDevice saved = repository.save(device);
         generateAlerts(saved);
+        // Auto-sync: Update corresponding ServerMetric and NetworkDevice
+        syncServerMetric(saved);
+        syncNetworkDevice(saved);
 
         return saved;
     }
@@ -82,6 +104,9 @@ public class EndpointMonitoringService {
     public void deleteDevice(Long id) {
 
         EndpointDevice device = getDeviceById(id);
+
+        // Auto-sync: Delete corresponding ServerMetric and NetworkDevice
+        deleteSyncedEntities(device);
 
         repository.delete(device);
     }
@@ -122,6 +147,9 @@ public class EndpointMonitoringService {
                 EndpointDevice saved = repository.save(device);
 
                 generateAlerts(saved);
+                // Auto-sync: Update corresponding entities
+                syncServerMetric(saved);
+                syncNetworkDevice(saved);
 
                 System.out.println(
                         "ENDPOINT METRICS UPDATED: "
@@ -222,5 +250,65 @@ public class EndpointMonitoringService {
         }
 
         alertRepository.save(alert);
+    }
+
+    // ===== AUTO-SYNC METHODS =====
+
+    private void syncServerMetric(EndpointDevice endpoint) {
+        String instanceId = "endpoint-" + endpoint.getHostname().toLowerCase().replaceAll("[^a-z0-9]", "-");
+
+        ServerMetric serverMetric = serverMetricRepository.findAll().stream()
+                .filter(s -> instanceId.equalsIgnoreCase(s.getInstanceId()))
+                .findFirst()
+                .orElse(new ServerMetric());
+
+        serverMetric.setServerName(endpoint.getDeviceName());
+        serverMetric.setInstanceId(instanceId);
+        serverMetric.setRegion("ENDPOINT_AGENT");
+        serverMetric.setServerType("CLIENT_AGENT");
+        serverMetric.setCpuUsage(endpoint.getCpuUsage());
+        serverMetric.setMemoryUsage(endpoint.getMemoryUsage());
+        serverMetric.setDiskUsage(endpoint.getDiskUsage());
+        serverMetric.setLastChecked(LocalDateTime.now());
+
+        serverMonitoringService.updateStatus(serverMetric);
+        serverMetricRepository.save(serverMetric);
+    }
+
+    private void syncNetworkDevice(EndpointDevice endpoint) {
+        final String ipAddress = (endpoint.getIpAddress() != null && !endpoint.getIpAddress().isBlank())
+                ? endpoint.getIpAddress()
+                : "127.0.0.1";
+
+        NetworkDevice networkDevice = networkDeviceRepository.findAll().stream()
+                .filter(n -> ipAddress.equals(n.getIpAddress()))
+                .findFirst()
+                .orElse(new NetworkDevice());
+
+        networkDevice.setDeviceName(endpoint.getDeviceName());
+        networkDevice.setIpAddress(ipAddress);
+        networkDevice.setDeviceType("ENDPOINT_AGENT");
+        networkDevice.setLocation(endpoint.getOperatingSystem() != null ? endpoint.getOperatingSystem() : "Unknown OS");
+        networkDevice.setStatus(endpoint.getStatus() != null ? endpoint.getStatus() : "UNKNOWN");
+        networkDevice.setLastChecked(LocalDateTime.now());
+
+        networkDeviceRepository.save(networkDevice);
+    }
+
+    private void deleteSyncedEntities(EndpointDevice endpoint) {
+        String instanceId = "endpoint-" + endpoint.getHostname().toLowerCase().replaceAll("[^a-z0-9]", "-");
+
+        // Delete ServerMetric
+        serverMetricRepository.findAll().stream()
+                .filter(s -> instanceId.equalsIgnoreCase(s.getInstanceId()))
+                .findFirst()
+                .ifPresent(serverMetricRepository::delete);
+
+        // Delete NetworkDevice
+        String ipAddress = endpoint.getIpAddress() != null ? endpoint.getIpAddress() : "127.0.0.1";
+        networkDeviceRepository.findAll().stream()
+                .filter(n -> ipAddress.equals(n.getIpAddress()))
+                .findFirst()
+                .ifPresent(networkDeviceRepository::delete);
     }
 }
