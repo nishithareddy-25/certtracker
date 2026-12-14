@@ -8,6 +8,8 @@ import com.certtracker.repository.EndpointDeviceRepository;
 import com.certtracker.repository.NetworkDeviceRepository;
 import com.certtracker.repository.ServerMetricRepository;
 import com.certtracker.service.ServerMonitoringService;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,6 +27,9 @@ public class AgentTelemetryController {
     private final NetworkDeviceRepository networkDeviceRepository;
     private final ServerMonitoringService serverMonitoringService;
 
+    @Value("${app.agent.api-key:}")
+    private String configuredApiKey;
+
     public AgentTelemetryController(
             EndpointDeviceRepository endpointRepository,
             ServerMetricRepository serverMetricRepository,
@@ -37,8 +42,19 @@ public class AgentTelemetryController {
     }
 
     @PostMapping("/heartbeat")
-    public ResponseEntity<Map<String, Object>> receiveTelemetry(@RequestBody AgentTelemetryRequest request) {
+    public ResponseEntity<?> receiveTelemetry(
+            @RequestHeader(value = "X-API-Key", required = false) String apiKey,
+            @RequestBody AgentTelemetryRequest request) {
         try {
+            if (configuredApiKey != null && !configuredApiKey.isBlank()) {
+                if (apiKey == null || !configuredApiKey.equals(apiKey)) {
+                    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
+                            "status", "error",
+                            "message", "Invalid or missing X-API-Key"
+                    ));
+                }
+            }
+
             String identifier = request.getIdentifier();
             if (identifier == null || identifier.isBlank()) {
                 return ResponseEntity.badRequest().body(Map.of(
@@ -47,7 +63,6 @@ public class AgentTelemetryController {
                 ));
             }
 
-            // Find or create endpoint device
             EndpointDevice endpoint = findOrCreateEndpoint(request);
             endpoint.setCpuUsage(request.getCpuUsage());
             endpoint.setMemoryUsage(request.getMemoryUsage());
@@ -58,10 +73,7 @@ public class AgentTelemetryController {
             endpoint.setStatus(computeStatus(request.getCpuUsage(), request.getMemoryUsage(), request.getDiskUsage()));
             endpoint = endpointRepository.save(endpoint);
 
-            // Auto-sync: Create/update corresponding ServerMetric
             ServerMetric serverMetric = syncServerMetric(endpoint, request);
-
-            // Auto-sync: Create/update corresponding NetworkDevice
             NetworkDevice networkDevice = syncNetworkDevice(endpoint, request);
 
             return ResponseEntity.ok(Map.of(
@@ -86,7 +98,6 @@ public class AgentTelemetryController {
     private EndpointDevice findOrCreateEndpoint(AgentTelemetryRequest request) {
         String identifier = request.getIdentifier();
 
-        // Try to find by hostname first
         if (request.getHostname() != null && !request.getHostname().isBlank()) {
             Optional<EndpointDevice> byHostname = endpointRepository.findAll().stream()
                     .filter(d -> request.getHostname().equalsIgnoreCase(d.getHostname()))
@@ -96,7 +107,6 @@ public class AgentTelemetryController {
             }
         }
 
-        // Try to find by endpointId
         if (request.getEndpointId() != null && !request.getEndpointId().isBlank()) {
             Optional<EndpointDevice> byId = endpointRepository.findAll().stream()
                     .filter(d -> request.getEndpointId().equalsIgnoreCase(d.getHostname()) ||
@@ -107,7 +117,6 @@ public class AgentTelemetryController {
             }
         }
 
-        // Create new endpoint
         EndpointDevice endpoint = new EndpointDevice();
         endpoint.setHostname(request.getHostname() != null ? request.getHostname() : identifier);
         endpoint.setDeviceName(request.getHostname() != null ? request.getHostname() : identifier);

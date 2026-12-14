@@ -62,7 +62,6 @@ public class SecurityConfig {
                                 "/images/**",
                                 "/error"
                         ).permitAll()
-
                         // Public auth & OTP password reset endpoints
                         .requestMatchers(
                                 HttpMethod.POST,
@@ -73,13 +72,10 @@ public class SecurityConfig {
                                 "/api/auth/reset-local-password",
                                 "/api/auth/logout"
                         ).permitAll()
-
                         // Health check
                         .requestMatchers(HttpMethod.GET, "/api/resources/health").permitAll()
-
                         // AI analysis endpoints (read-only, permit all)
                         .requestMatchers(HttpMethod.POST, "/api/ai/**").permitAll()
-
                         // Read-only monitoring & dashboard GET feeds
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -107,10 +103,9 @@ public class SecurityConfig {
                                 "/api/monitored-apis",
                                 "/api/monitored-apis/*"
                         ).permitAll()
-
-                        // Telemetry ingestion endpoint - allow unauthenticated POST for agent metrics
-                        .requestMatchers(HttpMethod.POST, "/api/v1/metrics", "/api/v1/metrics/agent").permitAll()
-
+                        // Telemetry ingestion endpoints - allow unauthenticated POST/OPTIONS for agent heartbeats & metrics
+                        .requestMatchers(HttpMethod.POST, "/api/v1/metrics", "/api/v1/metrics/agent", "/api/agent/heartbeat", "/api/agent/**").permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/api/agent/**").permitAll()
                         // Mutating operations require non-VIEWER authenticated roles
                         .requestMatchers(HttpMethod.POST,
                                 "/api/resources/**",
@@ -149,7 +144,6 @@ public class SecurityConfig {
                                 "/api/server-alerts/**",
                                 "/api/employees/**"
                         ).hasAnyRole("ADMIN", "IT_ADMIN", "IT_HEAD", "USER")
-
                         // Account profile, settings, AI, email, employees require authentication
                         .anyRequest().authenticated()
                 )
