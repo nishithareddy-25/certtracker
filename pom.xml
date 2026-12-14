@@ -106,11 +106,7 @@
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-model-ollama</artifactId>
         </dependency>
-        <!-- Spring AI Google GenAI (Gemini) -->
-         <dependency>
-             <groupId>org.springframework.ai</groupId>
-             <artifactId>spring-ai-starter-model-google-genai</artifactId>
-         </dependency>    
+        <!-- Spring AI Google GenAI (Gemini) - NOT USED; removed to avoid startup failure when project-id is unset -->
 
         <!-- AWS CloudWatch SDK -->
         <dependency>

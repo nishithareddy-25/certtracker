@@ -1077,6 +1077,10 @@
                                 <select class="field" id="regRole" required>
                                     <option value="USER">Standard Operator (Read &amp; Resource Control)</option>
                                     <option value="VIEWER">Resource Owner (Read-Only Viewer)</option>
+                                    <option value="STUDENT">Student (Academic / Learning)</option>
+                                    <option value="BUSINESS">Business (Corporate / Commercial)</option>
+                                    <option value="MEDICAL">Medical (Healthcare / Clinical)</option>
+                                    <option value="OFFICIAL">Official (Government / Public Sector)</option>
                                 </select>
                             </div>
                         </div>
@@ -1361,7 +1365,7 @@
                 localStorage.setItem("ums_user", JSON.stringify({
                     name: data.name || activeLoginEmail.split("@")[0],
                     email: data.email || activeLoginEmail,
-                    role: data.role || "IT_ADMIN",
+                    role: data.role || "USER",
                     token: data.token || "session-active"
                 }));
 

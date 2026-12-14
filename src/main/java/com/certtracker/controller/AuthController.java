@@ -120,6 +120,9 @@ public class AuthController {
         String name = data.get("name");
         String email = data.get("email");
         String requestedRole = data.get("role");
+        if (requestedRole == null || requestedRole.trim().isBlank()) {
+            requestedRole = data.get("accountType");
+        }
         String password = data.get("password");
 
         if (!isValidUniversalEmail(email) || password == null || password.length() < 6) {
@@ -134,7 +137,7 @@ public class AuthController {
                     .body(msg("Email already registered. Please sign in."));
         }
 
-        String safeRole = "VIEWER".equalsIgnoreCase(requestedRole) ? "VIEWER" : "USER";
+        String safeRole = resolveRegistrationRole(requestedRole);
 
         UserAccount user = new UserAccount();
         user.setName((name != null && !name.trim().isEmpty()) ? name.trim() : deriveDisplayName(email));
@@ -161,6 +164,10 @@ public class AuthController {
             HttpServletResponse response) {
         String rawEmail = data.get("email");
         String password = data.get("password");
+        String clientRole = data.get("role");
+        if (clientRole == null || clientRole.trim().isBlank()) {
+            clientRole = data.get("accountType");
+        }
 
         if (!isValidUniversalEmail(rawEmail) || password == null || password.isEmpty()) {
             return ResponseEntity.badRequest()
@@ -187,6 +194,15 @@ public class AuthController {
         String role = (user.getRole() != null && !user.getRole().isBlank())
                 ? user.getRole().trim().toUpperCase()
                 : "USER";
+
+        // Honor a valid client-supplied role/accountType on login
+        if (clientRole != null && !clientRole.trim().isBlank() && isValidRegistrationRole(clientRole.trim().toUpperCase())) {
+            role = clientRole.trim().toUpperCase();
+            if (!role.equals(user.getRole())) {
+                user.setRole(role);
+                userRepository.save(user);
+            }
+        }
 
         UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
                 user.getEmail(),
@@ -464,5 +480,43 @@ public class AuthController {
         tokenService.revokeAllForEmail(targetEmail);
 
         return ResponseEntity.ok(msg("Password changed successfully."));
+    }
+
+    /**
+     * Resolves the role for self-registration. Allows USER, VIEWER, STUDENT,
+     * BUSINESS, MEDICAL, OFFICIAL. Blocks self-registration as privileged roles
+     * (ADMIN, IT_ADMIN, IT_HEAD). Defaults to USER for null/blank/unknown
+     * roles.
+     */
+    private String resolveRegistrationRole(String requestedRole) {
+        if (requestedRole == null || requestedRole.trim().isBlank()) {
+            return "USER";
+        }
+        String upper = requestedRole.trim().toUpperCase();
+        switch (upper) {
+            case "USER":
+            case "VIEWER":
+            case "STUDENT":
+            case "BUSINESS":
+            case "MEDICAL":
+            case "OFFICIAL":
+                return upper;
+            default:
+                // Prevent privilege escalation: never self-register as ADMIN/IT_ADMIN/IT_HEAD
+                return "USER";
+        }
+    }
+
+    /**
+     * Returns true if the given (already uppercased) role is a valid account
+     * type that can be assigned or honored during registration/login.
+     */
+    private boolean isValidRegistrationRole(String upper) {
+        return switch (upper) {
+            case "USER", "VIEWER", "STUDENT", "BUSINESS", "MEDICAL", "OFFICIAL" ->
+                true;
+            default ->
+                false;
+        };
     }
 }
