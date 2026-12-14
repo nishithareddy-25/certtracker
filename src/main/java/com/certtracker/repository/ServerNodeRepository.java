@@ -6,4 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ServerNodeRepository extends JpaRepository<ServerNode, Long> {
+    boolean existsByIpAddressIgnoreCase(String ipAddress);
 }

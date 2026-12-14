@@ -1533,6 +1533,12 @@
             setSlide(0);
             generateCaptcha("login");
             generateCaptcha("register");
+
+            const authRequired = sessionStorage.getItem("ums_auth_required");
+            if (authRequired) {
+                sessionStorage.removeItem("ums_auth_required");
+                notify(authRequired, "warning");
+            }
         });
     </script>
 </body>

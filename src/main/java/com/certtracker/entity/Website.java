@@ -13,6 +13,7 @@ public class Website {
 
     private String websiteName;
 
+    @Column(unique = true)
     private String url;
 
     private String status;

@@ -12,6 +12,8 @@ public class ServerMetric {
     private Long id;
 
     private String serverName;
+
+    @Column(unique = true)
     private String instanceId;
     private String region;
     private String serverType;      // AWS_EC2, LOCAL_MACHINE, WINDOWS_SERVER, LINUX_SERVER

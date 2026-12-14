@@ -9,7 +9,7 @@ import com.certtracker.entity.NetworkDevice;
 import com.certtracker.service.NetworkDeviceService;
 
 @RestController
-@RequestMapping("/network-devices")
+@RequestMapping("/api/network-devices")
 @CrossOrigin("*")
 public class NetworkDeviceController {
 

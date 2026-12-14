@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.net.HttpURLConnection;
@@ -349,6 +350,7 @@ public class NetworkDeviceService {
     }
 
     @Scheduled(fixedRate = 60000)
+    @Transactional
     public void monitorAllDevices() {
 
         List<NetworkDevice> devices = repository.findAll();

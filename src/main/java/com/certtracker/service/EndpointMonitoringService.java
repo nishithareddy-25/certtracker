@@ -8,6 +8,7 @@ import com.certtracker.repository.EndpointAlertRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
@@ -37,6 +38,11 @@ public class EndpointMonitoringService {
     }
 
     public EndpointDevice addDevice(EndpointDevice device) {
+        if (device.getHostname() != null && !device.getHostname().isBlank()
+                && repository.existsByHostnameIgnoreCase(device.getHostname().trim())) {
+            throw new IllegalArgumentException(
+                    "An endpoint device with hostname " + device.getHostname() + " already exists");
+        }
         updateStatus(device);
         EndpointDevice saved = repository.save(device);
         generateAlerts(saved);
@@ -82,6 +88,7 @@ public class EndpointMonitoringService {
 
     // Collect actual laptop metrics every 30 seconds
     @Scheduled(fixedRate = 30000, initialDelay = 10000)
+    @Transactional
     public void collectLaptopMetrics() {
 
         try {

@@ -1168,7 +1168,7 @@
                 });
                 if (!res.ok) throw new Error("Website API HTTP " + res.status);
             } else if (type === "NETWORK") {
-                const res = await fetch(`${ROOT_BASE}/network-devices`, {
+                const res = await fetch(`${ROOT_BASE}/api/network-devices`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ deviceName: name, ipAddress: target, deviceType: extra1 || "ROUTER", location: extra2 || "Core NOC", status: "ONLINE" })

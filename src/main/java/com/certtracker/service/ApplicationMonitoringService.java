@@ -8,6 +8,7 @@ import com.certtracker.repository.ApplicationAlertRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.net.HttpURLConnection;
 import java.net.URI;
@@ -100,6 +101,7 @@ public class ApplicationMonitoringService {
     }
 
     @Scheduled(fixedRate = 60000)
+    @Transactional
     public void monitorAllApplications() {
 
         List<MonitoredApplication> applications = repository.findAll();

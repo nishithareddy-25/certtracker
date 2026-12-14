@@ -12,6 +12,8 @@ public class MonitoredApi {
     private Long id;
 
     private String apiName;
+
+    @Column(unique = true)
     private String apiUrl;
     private String requestMethod;
     private String environment;

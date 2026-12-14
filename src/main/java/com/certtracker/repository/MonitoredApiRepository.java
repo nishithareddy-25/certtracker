@@ -7,4 +7,5 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface MonitoredApiRepository
         extends JpaRepository<MonitoredApi, Long> {
+    boolean existsByApiUrlIgnoreCase(String apiUrl);
 }

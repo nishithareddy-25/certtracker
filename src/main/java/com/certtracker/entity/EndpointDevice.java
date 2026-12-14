@@ -14,6 +14,8 @@ public class EndpointDevice {
     private Long employeeId;
     private String employeeName;
     private String deviceName;
+
+    @Column(unique = true)
     private String hostname;
     private String ipAddress;
     private String operatingSystem;

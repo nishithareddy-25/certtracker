@@ -31,6 +31,17 @@
         } catch (_) {
         }
         options.headers = headers;
-        return nativeFetch(input, options);
+
+        return nativeFetch(input, options).then(function (response) {
+            if (response.status === 401) {
+                try { localStorage.removeItem("ums_user"); } catch (_) {}
+                if (window.location.pathname.endsWith("login.html") || window.location.pathname === "/") {
+                    return response;
+                }
+                sessionStorage.setItem("ums_auth_required", "Your session expired. Please sign in again.");
+                window.location.href = "/login.html";
+            }
+            return response;
+        });
     };
 })();

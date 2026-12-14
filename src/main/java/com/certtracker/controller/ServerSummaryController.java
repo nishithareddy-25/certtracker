@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.CrossOrigin;
 
 import com.certtracker.entity.ServerMetric;
 import com.certtracker.repository.ServerMetricRepository;
+import com.certtracker.service.ServerMonitoringService;
 
 @RestController
 @RequestMapping("/api/monitoring/server")
@@ -18,10 +19,13 @@ import com.certtracker.repository.ServerMetricRepository;
 public class ServerSummaryController {
 
     private final ServerMetricRepository serverMetricRepository;
+    private final ServerMonitoringService serverMonitoringService;
 
     public ServerSummaryController(
-            ServerMetricRepository serverMetricRepository) {
+            ServerMetricRepository serverMetricRepository,
+            ServerMonitoringService serverMonitoringService) {
         this.serverMetricRepository = serverMetricRepository;
+        this.serverMonitoringService = serverMonitoringService;
     }
 
     @GetMapping("/summary")
@@ -71,5 +75,10 @@ public class ServerSummaryController {
         result.put("unknown", unknown);
 
         return result;
+    }
+
+    @GetMapping("/metrics")
+    public List<ServerMetric> getServerMetrics() {
+        return serverMonitoringService.getAllMetrics();
     }
 }

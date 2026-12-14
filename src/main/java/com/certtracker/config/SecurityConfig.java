@@ -25,7 +25,7 @@ public class SecurityConfig {
 
     private final AuthTokenFilter authTokenFilter;
 
-    @Value("${cors.allowed.origins:https://your-production-domain.com}")
+    @Value("${cors.allowed.origins:http://localhost:8080,http://127.0.0.1:8080,http://localhost:5500,http://127.0.0.1:5500,http://localhost:5501,http://127.0.0.1:5501,https://certtracker-production.up.railway.app}")
     private List<String> corsAllowedOrigins;
 
     public SecurityConfig(AuthTokenFilter authTokenFilter) {
@@ -76,6 +76,9 @@ public class SecurityConfig {
 
                         // Health check
                         .requestMatchers(HttpMethod.GET, "/api/resources/health").permitAll()
+
+                        // AI analysis endpoints (read-only, permit all)
+                        .requestMatchers(HttpMethod.POST, "/api/ai/**").permitAll()
 
                         // Read-only monitoring & dashboard GET feeds
                         .requestMatchers(

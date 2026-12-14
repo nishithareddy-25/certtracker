@@ -12,6 +12,8 @@ public class NetworkDevice {
     private Long id;
 
     private String deviceName;
+
+    @Column(unique = true)
     private String ipAddress;
     private String deviceType;
     private String location;

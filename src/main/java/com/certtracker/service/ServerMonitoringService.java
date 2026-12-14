@@ -29,6 +29,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 
 @Service
@@ -68,7 +69,35 @@ public class ServerMonitoringService {
     public ServerMetric saveMetrics(ServerMetric metric) {
         collectTelemetry(metric);
         metric.setLastChecked(LocalDateTime.now());
-        ServerMetric savedMetric = repository.save(metric);
+
+        ServerMetric toSave;
+        if (metric.getInstanceId() != null && !metric.getInstanceId().isBlank()) {
+            Optional<ServerMetric> existing = repository.findByInstanceIdIgnoreCase(metric.getInstanceId());
+            if (existing.isPresent()) {
+                toSave = existing.get();
+                toSave.setServerName(metric.getServerName());
+                toSave.setInstanceId(metric.getInstanceId());
+                toSave.setRegion(metric.getRegion());
+                toSave.setServerType(metric.getServerType());
+                toSave.setCpuUsage(metric.getCpuUsage());
+                toSave.setMemoryUsage(metric.getMemoryUsage());
+                toSave.setDiskUsage(metric.getDiskUsage());
+                toSave.setNetworkInKB(metric.getNetworkInKB());
+                toSave.setNetworkOutKB(metric.getNetworkOutKB());
+                toSave.setDiskReadOps(metric.getDiskReadOps());
+                toSave.setDiskWriteOps(metric.getDiskWriteOps());
+                toSave.setUptime(metric.getUptime());
+                toSave.setLatencyMs(metric.getLatencyMs());
+                toSave.setStatus(metric.getStatus());
+                toSave.setLastChecked(metric.getLastChecked());
+            } else {
+                toSave = metric;
+            }
+        } else {
+            toSave = metric;
+        }
+
+        ServerMetric savedMetric = repository.save(toSave);
         storeHistoricalMetrics(savedMetric);
         generateAlerts(savedMetric);
         return savedMetric;
@@ -280,6 +309,12 @@ public class ServerMonitoringService {
                 metric.setUptime("6d 04h 15m");
                 metric.setLatencyMs(latency);
                 updateStatus(metric);
+            } else if (isPrivateIP(target) && cloudEnvironment) {
+                // In cloud environment (Railway), private IPs are not reachable.
+                // Do NOT zero out metrics — keep last known values and mark UNKNOWN
+                // so the dashboard doesn't show 0% CPU/RAM/Disk for LAN servers.
+                metric.setStatus("UNKNOWN");
+                metric.setLatencyMs(latency);
             } else {
                 markServerDown(metric);
             }

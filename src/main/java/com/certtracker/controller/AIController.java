@@ -1,6 +1,7 @@
 package com.certtracker.controller;
 
 import com.certtracker.service.AIService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -12,7 +13,7 @@ public class AIController {
 
     private final AIService aiService;
 
-    public AIController(AIService aiService) {
+    public AIController(@Autowired(required = false) AIService aiService) {
         this.aiService = aiService;
     }
 
@@ -24,6 +25,13 @@ public class AIController {
 
         if (prompt == null || prompt.isBlank()) {
             return Map.of("error", "Please enter a question");
+        }
+
+        if (aiService == null) {
+            return Map.of(
+                    "question", prompt,
+                    "answer", "AI service not configured - set OLLAMA_BASE_URL to enable AI analysis."
+            );
         }
 
         String response = aiService.generateResponse(prompt);
@@ -46,6 +54,10 @@ public class AIController {
                 || alertType.isBlank() || resourceName.isBlank()
                 || details.isBlank()) {
             return Map.of("error", "Please provide all alert details");
+        }
+
+        if (aiService == null) {
+            return Map.of("analysis", "AI analysis unavailable: Ollama not configured. Set OLLAMA_BASE_URL to enable AI analysis.");
         }
 
         String analysis = aiService.analyzeAlert(

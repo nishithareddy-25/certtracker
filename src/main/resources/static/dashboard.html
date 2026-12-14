@@ -2070,6 +2070,7 @@
             websites: BASE_URL + "/api/websites",
             network: BASE_URL + "/api/monitoring/network/summary",
             server: BASE_URL + "/api/monitoring/server/summary",
+            serverMetrics: BASE_URL + "/api/monitoring/server/metrics",
             endpoint: BASE_URL + "/api/endpoints",
             api: BASE_URL + "/api/monitoring/api/summary",
             applications: BASE_URL + "/api/monitoring/applications/summary",
@@ -2077,7 +2078,7 @@
             applicationHistory: BASE_URL + "/api/monitoring/applications/history",
             apiHistory: BASE_URL + "/api/monitoring/api/history",
             alerts: BASE_URL + "/api/common-alerts",
-            system: BASE_URL + "/api/servers/metrics"
+            system: BASE_URL + "/api/monitoring/server/metrics"
         };
 
         let cachedWebsites = [];
@@ -2676,9 +2677,28 @@
                         const button = document.createElement("button");
                         button.textContent = "View AI Analysis";
                         button.className = "view-ai-button";
-                        button.addEventListener("click", () => {
-                            const analysis = alert.aiAnalysis || alert.aiAnalysisText || alert.analysis || "AI Analysis is not available for this alert.";
-                            showAiAnalysis(alert.resourceName, analysis);
+                        button.addEventListener("click", async () => {
+                            button.disabled = true;
+                            button.textContent = "Loading...";
+                            try {
+                                const response = await fetch(BASE_URL + "/api/ai/analyze-alert", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({
+                                        alertType: alert.alertType || "UNKNOWN",
+                                        resourceName: alert.resourceName || "Unknown Resource",
+                                        details: alert.message || "No details available"
+                                    })
+                                });
+                                const data = await response.json();
+                                const analysis = data.analysis || data.error || "AI analysis not available";
+                                showAiAnalysis(alert.resourceName, analysis);
+                            } catch (err) {
+                                showAiAnalysis(alert.resourceName, "Failed to load AI analysis: " + err.message);
+                            } finally {
+                                button.disabled = false;
+                                button.textContent = "View AI Analysis";
+                            }
                         });
                         td.appendChild(button);
                     } else {

@@ -9,6 +9,7 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -223,6 +224,7 @@ public class CertificateExpiryAlertService {
 
     // Daily check at 9 AM for milestone alerts (30d, 15d, <=7d daily, last date)
     @Scheduled(cron = "0 0 9 * * *", zone = "Asia/Kolkata")
+    @Transactional
     public void scheduledExpiryCheck() {
         checkCertificateExpiry();
     }
@@ -232,6 +234,7 @@ public class CertificateExpiryAlertService {
     // 2) After acknowledge: 1 hour check if certificate is renewed; if not, resend email & SMS
     // 3) Last date: full-screen alert payload to all 3 members
     @Scheduled(fixedRate = 900000)
+    @Transactional
     public void processEscalationsAndPostAckChecks() {
         List<Certificate> certificates = certificateRepository.findAll();
         LocalDateTime now = LocalDateTime.now();

@@ -50,6 +50,11 @@ public class ServerController {
 
     @PostMapping
     public ServerNode createServer(@RequestBody ServerNode server) {
+        if (server.getIpAddress() != null && !server.getIpAddress().isBlank()
+                && serverRepository.existsByIpAddressIgnoreCase(server.getIpAddress().trim())) {
+            throw new IllegalArgumentException(
+                    "A server with IP address " + server.getIpAddress() + " already exists");
+        }
         ServerNode saved = serverRepository.save(server);
         probeAndComputeMetrics(saved);
         return serverRepository.save(saved);
@@ -94,6 +99,14 @@ public class ServerController {
         }
 
         if (!reachable) {
+            if (isPrivateIP(host.trim()) && cloudEnvironment) {
+                // In cloud environment (Railway), private IPs are not reachable.
+                // Do NOT zero out metrics — keep last known values and mark UNKNOWN
+                srv.setStatus("UNKNOWN");
+                srv.setLastChecked(LocalDateTime.now());
+                return;
+            }
+
             srv.setStatus("OFFLINE");
             srv.setCpuUsage(0.0);
             srv.setMemoryUsage(0.0);

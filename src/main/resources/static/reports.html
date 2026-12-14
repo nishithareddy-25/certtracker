@@ -1023,8 +1023,8 @@
 
             const [websites, servers, networkDevices, endpoints, alerts] = await Promise.all([
                 safeFetchJson(`${ROOT_BASE}/api/websites`),
-                safeFetchJson(`${ROOT_BASE}/api/servers/metrics`),
-                safeFetchJson(`${ROOT_BASE}/network-devices`),
+                safeFetchJson(`${ROOT_BASE}/api/monitoring/server/metrics`),
+                safeFetchJson(`${ROOT_BASE}/api/network-devices`),
                 safeFetchJson(`${ROOT_BASE}/api/endpoints`),
                 safeFetchJson(`${ROOT_BASE}/api/common-alerts`)
             ]);

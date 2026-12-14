@@ -8,6 +8,7 @@ import com.certtracker.repository.MonitoredApiRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.net.HttpURLConnection;
 import java.net.URI;
@@ -47,6 +48,12 @@ public class ApiMonitoringService {
 
     public MonitoredApi addApi(MonitoredApi api) {
 
+        if (api.getApiUrl() != null && !api.getApiUrl().isBlank()
+                && apiRepository.existsByApiUrlIgnoreCase(api.getApiUrl().trim())) {
+            throw new IllegalArgumentException(
+                    "An API with URL " + api.getApiUrl() + " already exists");
+        }
+
         api.setStatus("UNKNOWN");
         api.setResponseTime(null);
         api.setHttpStatusCode(null);
@@ -77,6 +84,7 @@ public class ApiMonitoringService {
     }
 
     @Scheduled(fixedRate = 60000)
+    @Transactional
     public void monitorAllApis() {
 
         List<MonitoredApi> apis = apiRepository.findAll();

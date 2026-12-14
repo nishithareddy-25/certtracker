@@ -44,6 +44,11 @@ public class WebsiteController {
         }
         website.setStatus("UNKNOWN");
 
+        if (websiteRepository.existsByUrlIgnoreCase(website.getUrl())) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "A website with URL " + website.getUrl() + " already exists"));
+        }
+
         return ResponseEntity.ok(websiteRepository.save(website));
     }
 

@@ -8,6 +8,7 @@ import com.certtracker.repository.WebsiteAlertRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -38,6 +39,7 @@ public class WebsiteMonitoringService {
 
     // Automatic monitoring every 60 seconds
     @Scheduled(fixedRate = 60000)
+    @Transactional
     public void monitorAllWebsites() {
 
         System.out.println("Automatic website monitoring started");

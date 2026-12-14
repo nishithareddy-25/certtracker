@@ -36,6 +36,8 @@ public class Certificate {
     private String verificationStatus;
     private String verificationMethod;
     private String signatureAlgorithm;
+
+    @Column(unique = true)
     private String fingerprint;
 
     // Email notification recipients

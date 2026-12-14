@@ -12,6 +12,8 @@ public class ServerNode {
     private Long id;
 
     private String hostname;
+
+    @Column(unique = true)
     private String ipAddress;
     private String environment;
     private String operatingSystem;
